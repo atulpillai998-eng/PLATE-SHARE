@@ -24,6 +24,13 @@
   var sb = null;
   try { sb = window.supabase.createClient(CFG.url, CFG.key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } }); } catch (e) { console.error('Supabase did not load', e); }
 
+  // Non-VIT addresses are allowed to try: the database itself only lets the admin's address through
+  // and refuses every other non-VIT address, so no admin email needs to appear in this public file.
+  function clientEmailCheck(raw, roll, name) {
+    var e = String(raw || '').trim().toLowerCase();
+    if (e.slice(-(E.DOMAIN.length + 1)) === '@' + E.DOMAIN) return E.checkEmail(raw, roll, name);
+    return /^[^@\s]+@[^@\s]+\.[a-z]{2,}$/.test(e) ? '' : 'Enter a valid email address.';
+  }
   var S = null, subs = [], off = 0, chan = null, recoveryCb = null, statusInfo = { on: false, msg: '' };
   var emit = function (src) { subs.slice().forEach(function (f) { try { f(src); } catch (e) { console.error(e); } }); };
   var now = function () { return Date.now() + off; };
@@ -118,7 +125,7 @@
     price: function (id, offer) { var d = D(id); return d ? priceOf(d, offer) : 0; },
     maxPrice: maxP,
     MESSES: E.MESSLIST, BLOCKS: E.BLOCKS,
-    checkFood: E.checkFood, checkName: E.checkName, checkRoll: E.checkRoll, checkEmail: E.checkEmail, checkItem: E.checkItem, domain: E.DOMAIN,
+    checkFood: E.checkFood, checkName: E.checkName, checkRoll: E.checkRoll, checkEmail: clientEmailCheck, checkItem: E.checkItem, domain: E.DOMAIN,
     limits: function () { var s = S && S.settings || {}; return { maxOrig: Math.min(130, +s.maxOrig || 130), minDisc: s.discV && +s.minDisc > 0 ? +s.minDisc : 30 }; },
     isBlocked: function (u) { return !!u && !!S && (S.blocked || []).some(function (b) { return b.uid === u.id; }); },
     me: function () { return S && S.me ? (U(S.me) || null) : null; },
@@ -132,7 +139,7 @@
     /* ----- accounts (Supabase Auth) ----- */
     signup: async function (f) {
       var email = String(f.email || '').trim().toLowerCase(), name = String(f.name || '').trim().replace(/\s+/g, ' ');
-      var why = E.checkName(name) || E.checkEmail(email, '', name); if (why) return { ok: false, msg: why };
+      var why = E.checkName(name) || clientEmailCheck(email, '', name); if (why) return { ok: false, msg: why };
       if (!passOk(f.password)) return { ok: false, msg: 'Password needs 8+ characters with a letter and a number.' };
       var paid = f.messType === 'paid';
       if (paid && E.MESSLIST.map(function (m) { return m.n; }).indexOf(f.mess) < 0) return { ok: false, msg: 'Pick your paid mess.' };
