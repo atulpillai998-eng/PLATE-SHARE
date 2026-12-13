@@ -3,7 +3,7 @@
    and the same file is loaded by the website for instant form checks. */
 (function (root) {
   'use strict';
-  var DAY = 864e5, HOUR = 36e5, IST = 19800000, ACTIVE = ['pending', 'chat', 'placed'];
+  var DAY = 864e5, HOUR = 36e5, IST = 19800000, ACTIVE = ['pending', 'chat', 'placed', 'handed'];
   function Fail(m, kind) { this.message = m; if (kind) this.kind = kind; }
   var fail = function (m, kind) { throw new Fail(m, kind); };
   var S = null, CTX = null, DIRTY = false;
@@ -310,7 +310,7 @@
     if (!o || o.sid !== s.id) fail('Order not found.');
     if (o.state !== 'pending') fail('This order just changed.');
     o.state = 'chat';
-    sys(o, 'Seller accepted. Seller, please send the meeting and payment details. Both of you then tap Confirm order.');
+    sys(o, 'Seller accepted. Chat here to agree the meeting spot and payment. When you are both happy, each tap Confirm order.');
     olog(o, 'Seller accepted');
     notify(o.bid, s.name + ' accepted your request. Open the chat for meeting details.', 'success', o.id);
   };
@@ -324,7 +324,7 @@
     if (o.confirmS && o.confirmB) {
       o.state = 'placed'; o.expiresAt = now() + S.settings.retentionH * HOUR;
       sys(o, 'Order placed. This chat is deleted ' + S.settings.retentionH + ' hours after the order.'); olog(o, 'Order placed');
-      notify(o.sid, 'Order #' + o.id + ' is placed. Scan and hand over the plate at the counter.', 'success', o.id);
+      notify(o.sid, 'Order #' + o.id + ' is placed. Hand over the plate, then tap Plate handed over.', 'success', o.id);
       notify(o.bid, 'Order #' + o.id + ' is placed. Go to the counter and collect your plate.', 'success', o.id);
     } else notify(isS ? o.bid : o.sid, u.name + ' confirmed the order. Your turn to confirm.', 'info', o.id);
     return o.state;
@@ -334,6 +334,7 @@
     if (!o || (o.sid !== u.id && o.bid !== u.id)) fail('Order not found.');
     var isS = o.sid === u.id;
     if (ACTIVE.indexOf(o.state) < 0) fail('This order just changed.');
+    if (o.state === 'handed') fail('The plate was already handed over. Report a problem instead.');
     if (!isS && o.state === 'placed') fail('Placed orders can only be cancelled by the seller. Report a problem instead.');
     reason = String(reason || '').slice(0, 80) || 'Cancelled';
     cancelO(o, reason, isS ? 'seller' : 'buyer');
@@ -353,21 +354,32 @@
       adminIds().forEach(function (a) { notify(a, b.name + ' was auto-suspended after ' + n + ' no-shows.', 'warn'); });
     }
   };
+  A.handOver = function (s, id) {
+    actor('student'); var o = O(id);
+    if (!o || o.sid !== s.id) fail('Order not found.');
+    if (o.state !== 'placed') fail('This order just changed.');
+    o.state = 'handed';
+    sys(o, s.name + ' handed over the plate. Buyer, tap Got my plate and rate.'); olog(o, 'Seller marked the plate as handed over');
+    notify(o.bid, s.name + ' says the plate is handed over. Tap Got my plate to finish.', 'success', o.id);
+  };
   A.complete = function (b, id, rating) {
     actor('student'); var o = O(id); rating = rating || {};
     if (!o || o.bid !== b.id) fail('Order not found.');
-    if (o.state !== 'placed') fail('This order just changed.');
+    if (o.state === 'placed') fail('Wait for the seller to mark the plate as handed over.');
+    if (o.state !== 'handed') fail('This order just changed.');
     var st = Math.floor(+rating.stars);
     if (!(st >= 1 && st <= 5)) fail('Pick a rating from 1 to 5 stars.');
     o.state = 'done'; o.rating = { stars: st, note: String(rating.note || '').trim().slice(0, 140) };
     sys(o, b.name + ' received the plate and rated ' + U(o.sid).name + ' ' + st + ' out of 5.');
     olog(o, 'Plate received. Rated ' + st + '/5');
     notify(o.sid, b.name + ' confirmed the plate and rated you ' + st + '/5. You earned ₹' + o.amount + '.', 'success', o.id);
+    var of = S.offers.find(function (x) { return x.id === o.offerId; });
+    if (of && of.left <= 0 && !S.orders.some(function (x) { return x.offerId === of.id && ACTIVE.indexOf(x.state) > -1; })) S.offers = S.offers.filter(function (x) { return x !== of; });
   };
   A.chat = function (u, id, text) {
     actor('student'); var o = O(id);
     if (!o || (o.sid !== u.id && o.bid !== u.id)) fail('Order not found.');
-    if (o.state !== 'chat' && o.state !== 'placed') fail('This chat is closed.');
+    if (['chat', 'placed', 'handed'].indexOf(o.state) < 0) fail('This chat is closed.');
     text = String(text || '').trim().slice(0, 300); if (!text) fail('Type a message first.');
     var isS = o.sid === u.id;
     o.chat.push({ from: isS ? 'seller' : 'buyer', text: text, ts: now() });
@@ -473,6 +485,27 @@
     audit(a.name, 'Reset the password for ' + u.name);
     return { id: u.id, email: u.email };
   };
+  // Admin list: the real list lives in the admin_emails table; the server passes it in as CTX.admins
+  // and writes the table itself after this check passes.
+  A.addAdmin = function (a, email) {
+    actor('admin'); email = String(email || '').trim().toLowerCase();
+    if (!/^[a-z0-9._%+\-]+@[a-z0-9.\-]+\.[a-z]{2,}$/.test(email) || email.length > 80) fail('Enter a valid email address.');
+    CTX.admins = CTX.admins || [];
+    if (CTX.admins.indexOf(email) > -1) fail('That email is already an admin.');
+    CTX.admins.push(email); CTX.admins.sort();
+    audit(a.name, 'Made ' + email + ' an admin');
+    return { op: 'add', email: email };
+  };
+  A.removeAdmin = function (a, email) {
+    actor('admin'); email = String(email || '').trim().toLowerCase();
+    CTX.admins = CTX.admins || [];
+    if (CTX.admins.indexOf(email) < 0) fail('That email is not an admin.');
+    if (email === String(a.email || '').toLowerCase()) fail('You cannot remove yourself. Ask another admin to do it.');
+    if (CTX.admins.length <= 1) fail('There must always be at least one admin.');
+    CTX.admins = CTX.admins.filter(function (x) { return x !== email; });
+    audit(a.name, 'Removed admin access from ' + email);
+    return { op: 'remove', email: email };
+  };
   A.adminChangedPassword = function (a) { actor('admin'); audit(a.name, 'Changed the admin password'); };
 
   var READONLY = { view: 1 };
@@ -499,7 +532,7 @@
     return {
       v: 5, now: now(), window: sellWindow(now()), me: me ? me.id : null, users: users, ratings: ratings, menu: S.menu, customs: customs, offers: S.offers, orders: orders, reports: reports,
       blocked: admin ? S.blocked : [], audit: admin ? S.audit : [], notifs: S.notifs.filter(function (n) { return n.uid === uid; }),
-      settings: S.settings, maintenance: { on: !!S.settings.maintenance, msg: S.settings.maintMsg || '' }
+      admins: admin ? (CTX.admins || []).slice() : undefined, settings: S.settings, maintenance: { on: !!S.settings.maintenance, msg: S.settings.maintMsg || '' }
     };
   }
 

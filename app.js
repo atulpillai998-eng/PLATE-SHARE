@@ -37,7 +37,7 @@
   var avatar = function (u, sz) { return '<span class="av ' + (sz || '') + '" style="--h:' + hue(u ? u.name : '?') + '">' + esc(u ? u.name[0] : '?') + '</span>'; };
   var stars = function (v) { var r = Math.round(v), o = ''; for (var i = 1; i <= 5; i++) o += '<svg class="st ' + (i <= r ? 'on' : '') + '" viewBox="0 0 24 24"><path d="' + STAR + '"/></svg>'; return '<span class="stars" aria-label="' + v + ' out of 5">' + o + '</span>'; };
   var rateTxt = function (u) { var s = PS.stats(u.id); return s.avg ? s.avg.toFixed(1) + ' (' + s.n + ')' : 'New'; };
-  var STL = { pending: 'Waiting for seller', chat: 'Chat open', placed: 'Order placed', done: 'Completed', cancelled: 'Cancelled', noshow: 'No-show' };
+  var STL = { pending: 'Waiting for seller', chat: 'Chat open', placed: 'Order placed', handed: 'Handed over', done: 'Completed', cancelled: 'Cancelled', noshow: 'No-show' };
   var dayLabel = function (o) { return o.day === 'Earlier' ? fmtD(o.t) : o.day; };
   var pill = function (o) { return '<span class="st-pill st-' + o.state + '">' + STL[o.state] + '</span>'; };
 
@@ -203,7 +203,7 @@
       '<circle cx="150" cy="126" r="4" class="g1"/><circle cx="196" cy="118" r="3.5" class="g1"/><circle cx="214" cy="136" r="4" class="g1"/><circle cx="168" cy="146" r="3" class="g1"/><circle cx="232" cy="150" r="3" class="g1"/><circle cx="140" cy="150" r="3" class="g1"/>' +
       '<rect x="176" y="104" width="34" height="18" rx="9" class="chk" transform="rotate(-14 193 113)"/>' +
       '<path class="steam s1" d="M150 92c-10-14 10-20 0-36"/><path class="steam s2" d="M182 84c-10-14 10-20 0-38"/><path class="steam s3" d="M214 92c-10-14 10-20 0-36"/></svg>' +
-      '<span class="fchip c1"><s>₹110</s> <b>₹55</b></span><span class="fchip c2">' + ic('check') + ' Order placed</span><span class="fchip c3">' + ic('star') + '</span></div>';
+      '<span class="fchip c1"><b>Hot and fresh</b></span><span class="fchip c2">' + ic('check') + ' Order placed</span><span class="fchip c3">' + ic('star') + '</span></div>';
   }
   IC.star = '<path d="' + STAR + '"/>';
   function loginForm() {
@@ -240,12 +240,11 @@
     return '<h2>Welcome to PlateShare</h2><p class="sub">Sign in with your VIT Google account. Only <b>@' + PS.domain + '</b> accounts can join.</p>' +
       '<div id="authErr" class="alert" role="alert" hidden></div>' +
       '<button type="button" class="btn lg block" data-a="g-signin" style="gap:10px;background:#fff;color:#1f1f1f;border:1px solid #dadce0"><span class="lbl" style="display:inline-flex;align-items:center;gap:10px">' + GICON + 'Continue with Google</span><span class="spin"></span></button>' +
-      '<p class="muted small" style="margin-top:12px;text-align:center">We only get your name and email. No password to remember.</p>' +
-      '<div class="row-end" style="justify-content:center;margin-top:8px"><button type="button" class="link" data-a="admin-login">Admin sign-in</button></div>';
+      '<p class="muted small" style="margin-top:12px;text-align:center">We only get your name and email. No password to remember.</p>';
   }
   function authPanel() {
     var a = ui.auth;
-    return '<div class="tab-body">' + (a.admin ? loginForm() + '<div class="row-end" style="justify-content:center;margin-top:8px"><button type="button" class="link" data-a="g-back">Back to Google sign-in</button></div>' : googleBox()) + '</div>';
+    return '<div class="tab-body">' + googleBox() + '</div>';
   }
   function hostelFields(su) {
     return '<label class="fld sel" for="sMess"><span class="fl">Your mess</span><span class="fw">' + ic('pin') + '<select id="sMess"><option value="" disabled ' + (su.pick ? '' : 'selected') + '>Select your mess</option>' + PS.MESSES.map(function (m) { return '<option value="' + m.n + '" ' + (su.pick === m.n ? 'selected' : '') + '>' + m.n + ' (' + m.caterer + ')</option>'; }).join('') + '<option value="others" ' + (su.pick === 'others' ? 'selected' : '') + '>' + OTHERS + '</option></select></span><small class="ferr" id="sMess-e"></small><small class="hint" id="messNote">' + messNote(su.pick) + '</small></label>' +
@@ -260,11 +259,11 @@
   }
   function vAuth() {
     return '<div class="auth"><section class="hero"><div class="brand"><span class="logo-mark">' + ic('plate') + '</span><b>Plate<i>Share</i></b></div>' +
-      '<div class="hero-body"><span class="eyebrow">Mess credits marketplace</span><h1>Spare credits in. <em>Hot plates</em> out.</h1>' +
-      '<p class="lead">Paid-mess students sell the credits they will not use. Everyone else eats the same biryani for almost half the price.</p>' + heroArt() +
-      '<div class="hero-stats"><div><b>30%+</b><span>off every plate</span></div><div><b>Free</b><span>to join and use</span></div><div><b>24h</b><span>then chats auto-delete</span></div></div></div>' +
-      '<ol class="hero-steps"><li><b>1</b><span>Sellers post a spare plate</span></li><li><b>2</b><span>Chat, confirm, collect</span></li><li><b>3</b><span>Rate and get paid</span></li></ol></section>' +
-      '<section class="panel"><div class="panel-card" id="authPanel">' + authPanel() + '</div><p class="foot">PlateShare is a student-run marketplace. Payments go straight between students.</p>' + (PS.maintenance().on ? '<p class="foot" style="color:#d9534f"><b>Paused for maintenance.</b> ' + esc(PS.maintenance().msg || 'Students can log in again soon.') + '</p>' : '') + '</section></div>';
+      '<div class="hero-body"><span class="eyebrow">Hostel food, shared</span><h1>Good food is better <em>shared</em>.</h1>' +
+      '<p class="lead">\u201cNo plate should go to waste while a friend down the corridor is hungry.\u201d</p>' + heroArt() +
+      '<div class="hero-stats"><div><b>VIT</b><span>students only</span></div><div><b>Free</b><span>to join and use</span></div><div><b>24h</b><span>then chats auto-delete</span></div></div></div>' +
+      '<ol class="hero-steps"><li><b>1</b><span>Sellers post a spare plate</span></li><li><b>2</b><span>Chat, confirm, collect</span></li><li><b>3</b><span>Rate and say thanks</span></li></ol></section>' +
+      '<section class="panel"><div class="panel-card" id="authPanel">' + authPanel() + '</div><p class="foot">PlateShare is a student-run project for VIT hostel students.</p>' + (PS.maintenance().on ? '<p class="foot" style="color:#d9534f"><b>Paused for maintenance.</b> ' + esc(PS.maintenance().msg || 'Students can log in again soon.') + '</p>' : '') + '</section></div>';
   }
   function vMaint() {
     return '<div class="auth"><section class="panel" style="margin:auto"><div class="panel-card" style="text-align:center"><span class="logo-mark" style="margin:0 auto 12px">' + ic('plate') + '</span><h2>We will be right back</h2><p class="sub">' + esc(PS.maintenance().msg || 'PlateShare is paused for maintenance. Please check again soon.') + '</p><button class="btn lg block" data-a="maint-retry"><span class="lbl">Check again</span><span class="spin"></span></button><button class="btn ghost block" style="margin-top:10px" data-a="logout">Log out</button></div></section></div>';
@@ -373,9 +372,9 @@
   }
   function vOrders(me) {
     var all = PS.S.orders.filter(function (o) { return o.sid === me.id || o.bid === me.id; }).sort(function (a, b) { return b.t - a.t; });
-    var list = all.filter(function (o) { var ac = ['pending', 'chat', 'placed'].indexOf(o.state) > -1; return ui.ord.tab === 'active' ? ac : !ac; })
+    var list = all.filter(function (o) { var ac = ['pending', 'chat', 'placed', 'handed'].indexOf(o.state) > -1; return ui.ord.tab === 'active' ? ac : !ac; })
       .filter(function (o) { return ui.ord.who === 'all' || (ui.ord.who === 'buy' ? o.bid === me.id : o.sid === me.id); });
-    var nA = all.filter(function (o) { return ['pending', 'chat', 'placed'].indexOf(o.state) > -1; }).length;
+    var nA = all.filter(function (o) { return ['pending', 'chat', 'placed', 'handed'].indexOf(o.state) > -1; }).length;
     var seg = function (a, v, cur, l) { return '<button class="' + (v === cur ? 'on' : '') + '" data-a="' + a + '" data-v="' + v + '">' + l + '</button>'; };
     return '<div class="toolbar rise"><div class="seg">' + seg('ord-tab', 'active', ui.ord.tab, 'Active (' + nA + ')') + seg('ord-tab', 'history', ui.ord.tab, 'History (' + (all.length - nA) + ')') + '</div>' +
       '<div class="seg">' + seg('ord-who', 'all', ui.ord.who, 'All') + seg('ord-who', 'buy', ui.ord.who, 'Buying') + (me.messType === 'paid' ? seg('ord-who', 'sell', ui.ord.who, 'Selling') : '') + '</div></div>' +
@@ -384,17 +383,17 @@
 
   /* ----- order detail (used by students and admin) ----- */
   function trkFull(o) {
-    var idx = { pending: 0, chat: 1, placed: 2, done: 3 }[o.state], dead = idx === undefined;
-    var labels = ['Seller accepts', 'Both confirm', 'Plate received'];
-    var fill = dead ? 0 : Math.min(100, idx * 50);
+    var idx = { pending: 0, chat: 1, placed: 2, handed: 3, done: 4 }[o.state], dead = idx === undefined;
+    var labels = ['Seller accepts', 'Both confirm', 'Handed over', 'Plate received'];
+    var fill = dead ? 0 : Math.min(100, idx * 100 / 3);
     return '<div class="trk ' + (dead ? 'dead' : '') + '"><div class="trk-line"><i style="--p:' + fill + '%"></i></div>' + labels.map(function (l, i) {
       var ok = !dead && idx > i, cur = !dead && idx === i;
       return '<div class="trk-n ' + (ok ? 'ok' : cur ? 'cur' : '') + '"><span>' + (ok ? ic('check') : i + 1) + '</span><small>' + l + '</small></div>';
     }).join('') + '</div>';
   }
-  function chatBlock(o, role) {
+  function chatBlock(o, role, bar, rep) {
     if (o.chatDeleted) return '<div class="chat-del">' + ic('lock') + '<div><b>Chat deleted</b><small>Chats are removed ' + PS.S.settings.retentionH + ' hours after the order.</small></div></div>';
-    var live = (o.state === 'chat' || o.state === 'placed') && role !== 'admin';
+    var live = ['chat', 'placed', 'handed'].indexOf(o.state) > -1 && role !== 'admin';
     if (!o.chat.length && !live) return '';
     var msgs = o.chat.map(function (m) {
       if (m.from === 'system') return '<div class="sysm">' + esc(m.text) + '</div>';
@@ -402,9 +401,9 @@
       return '<div class="bub ' + (mine ? 'me' : 'them') + '"><p>' + esc(m.text) + '</p><small>' + (mine ? 'You' : esc(who.name) + (role === 'admin' ? ' (' + m.from + ')' : '')) + ' · ' + fmtT(m.ts) + '</small></div>';
     }).join('');
     var tm = false ? '<button type="button" class="chip tmpl" data-a="tmpl" data-id="' + o.id + '">' + ic('bolt') + 'Fill in my meeting and payment details</button>' : '';
-    var form = live ? '<form class="composer" data-f="chat" data-id="' + o.id + '"><input id="chatIn" maxlength="300" autocomplete="off" placeholder="' + (role === 'seller' ? 'Type meeting and payment details' : 'Type a message') + '" value="' + esc(ui.draft[o.id] || '') + '"><button class="send" aria-label="Send">' + ic('send') + '</button></form>' : '';
+    var form = live ? '<form class="composer" data-f="chat" data-id="' + o.id + '"><input id="chatIn" maxlength="300" autocomplete="off" placeholder="' + (o.state === 'chat' ? (role === 'seller' ? 'Meeting spot, time, how to pay...' : 'Ask about the meeting spot or payment...') : 'Type a message') + '" value="' + esc(ui.draft[o.id] || '') + '"><button class="send" aria-label="Send">' + ic('send') + '</button></form>' : '';
     var note = o.hold ? 'Kept as evidence because of a report.' : o.expiresAt ? 'Chat will be deleted ' + fmtDT(o.expiresAt) + '.' : 'Chat is deleted ' + PS.S.settings.retentionH + ' hours after the order.';
-    return '<div class="chat"><div class="chat-h">' + ic('chat') + '<b>Chat</b><small>' + note + '</small></div><div class="msgs">' + (msgs || '<div class="sysm">No messages yet.</div>') + '</div>' + tm + form + '</div>';
+    return '<div class="chat' + (live ? ' chat-on' : '') + '"><div class="chat-h">' + ic('chat') + '<b>Chat</b><small>' + note + '</small>' + (rep || '') + '</div><div class="msgs">' + (msgs || '<div class="sysm">No messages yet. Say hi and agree where to meet.</div>') + '</div>' + tm + (bar || '') + form + '</div>';
   }
   function timeline(o) { return '<ol class="tlist">' + o.log.map(function (l) { return '<li><i></i><span>' + esc(l[1]) + '</span><time>' + fmtDT(l[0]) + '</time></li>'; }).join('') + '</ol>'; }
   function orderDrawer(id, me) {
@@ -417,25 +416,38 @@
       banner = isS ? '<div class="ban info">' + ic('info') + '<span>' + esc(b.name) + ' wants ' + o.qty + ' × ' + esc(d.name) + '. The plates are reserved for them until you answer.</span></div>' : '<div class="ban info">' + ic('clock') + '<span>Waiting for ' + esc(s.name) + ' to accept. Your plate is reserved.</span></div>';
       act = isS ? '<button class="btn" data-a="o-accept" data-id="' + o.id + '">Accept</button><button class="btn ghost" data-a="o-decline" data-id="' + o.id + '">Cannot fulfil</button>' : isB ? '<button class="btn ghost" data-a="o-cancel" data-id="' + o.id + '">Cancel request</button>' : '';
     }
+    var bar = '';
     if (o.state === 'chat') {
       var mineC = isS ? o.confirmS : o.confirmB, otherC = isS ? o.confirmB : o.confirmS;
-      banner = '<div class="ban info">' + ic('chat') + '<span>' + (isS ? 'Send the meeting spot and how you want to be paid in the chat, then tap Confirm order.' : 'Agree the meeting spot in the chat, then tap Confirm order.') + (otherC && !mineC ? ' ' + esc(other.name) + ' has already confirmed.' : '') + '</span></div>';
-      if (isS || isB) act = (mineC ? '<button class="btn" disabled>You confirmed. Waiting for ' + esc(other.name) + '</button>' : '<button class="btn" data-a="o-confirm" data-id="' + o.id + '">Confirm order</button>') + (isS ? '<button class="btn ghost" data-a="o-decline" data-id="' + o.id + '">Cannot fulfil</button>' : '<button class="btn ghost" data-a="o-cancel" data-id="' + o.id + '">Cancel request</button>');
+      banner = '<div class="ban info">' + ic('chat') + '<span>Chat first. When you both agree the meeting spot and payment, tap Confirm order in the chat.</span></div>';
+      if (isS || isB) {
+        bar = mineC ? '<div class="cbar done">' + ic('check') + '<span>You confirmed. Waiting for ' + esc(other.name) + ' to confirm.</span></div>' :
+          '<div class="cbar"><span>' + (otherC ? '<b>' + esc(other.name) + ' confirmed.</b> Your turn.' : 'All agreed in the chat?') + '</span><button class="btn sm" data-a="o-confirm" data-id="' + o.id + '">' + ic('check') + 'Confirm order</button></div>';
+        act = isS ? '<button class="btn ghost" data-a="o-decline" data-id="' + o.id + '">Cannot fulfil</button>' : '<button class="btn ghost" data-a="o-cancel" data-id="' + o.id + '">Cancel request</button>';
+      }
     }
     if (o.state === 'placed') {
-      banner = '<div class="ban ok">' + ic('check') + '<span>' + (isS ? 'Order placed. ' + esc(b.name) + ' pays ' + money(o.amount) + ' at the counter. Scan your fingerprint, order ' + o.qty + ' × ' + esc(d.name) + ' and hand it over.' : isB ? 'Order placed. Go to ' + esc(s.mess) + ' around ' + o.time + ', pay ' + money(o.amount) + ' as agreed in the chat, and collect your plate.' : 'Order placed and confirmed by both people.') + '</span></div>';
-      act = isB ? '<button class="btn" data-a="o-got" data-id="' + o.id + '">Got my plate</button>' : isS ? '<button class="btn danger-ghost" data-a="o-noshow" data-id="' + o.id + '">Buyer did not show up</button><button class="btn ghost" data-a="o-decline" data-id="' + o.id + '">Cannot fulfil</button>' : '';
+      banner = '<div class="ban ok">' + ic('check') + '<span>' + (isS ? 'Order placed. Hand over ' + o.qty + ' × ' + esc(d.name) + ' to ' + esc(b.name) + ' as agreed, then tap Plate handed over.' : isB ? 'Order placed. Meet ' + esc(s.name) + ' at ' + esc(s.mess) + ' around ' + o.time + ' as agreed in the chat.' : 'Order placed and confirmed by both people.') + '</span></div>';
+      if (isS) { bar = '<div class="cbar"><span>Gave the plate to ' + esc(b.name) + '?</span><button class="btn sm" data-a="o-handed" data-id="' + o.id + '">' + ic('check') + 'Plate handed over</button></div>'; act = '<button class="btn danger-ghost" data-a="o-noshow" data-id="' + o.id + '">Buyer did not show up</button><button class="btn ghost" data-a="o-decline" data-id="' + o.id + '">Cannot fulfil</button>'; }
+      if (isB) bar = '<div class="cbar done">' + ic('clock') + '<span>Waiting for ' + esc(s.name) + ' to hand over the plate.</span></div>';
+    }
+    if (o.state === 'handed') {
+      banner = '<div class="ban ok">' + ic('check') + '<span>' + (isB ? esc(s.name) + ' says the plate is handed over. Tap Got my plate and rate.' : isS ? 'You marked the plate as handed over. Waiting for ' + esc(b.name) + ' to confirm.' : 'Seller handed over the plate.') + '</span></div>';
+      if (isB) bar = '<div class="cbar"><span>Have your plate?</span><button class="btn sm" data-a="o-got" data-id="' + o.id + '">' + ic('check') + 'Got my plate</button></div>';
+      if (isS) bar = '<div class="cbar done">' + ic('clock') + '<span>Waiting for ' + esc(b.name) + ' to confirm they got it.</span></div>';
     }
     if (o.state === 'done') banner = '<div class="ban ok">' + ic('check') + '<span>Completed. ' + (isB ? 'You saved ' + money(Math.max(0, o.full - o.amount)) + '.' : isS ? 'You earned ' + money(o.amount) + '.' : money(o.amount) + ' moved from ' + esc(b.name) + ' to ' + esc(s.name) + '.') + '</span></div>' + (o.rating ? '<div class="rated">' + stars(o.rating.stars) + (o.rating.note ? '<q>' + esc(o.rating.note) + '</q>' : '') + '</div>' : '');
     if (o.state === 'cancelled') banner = '<div class="ban bad">' + ic('x') + '<span>' + (o.by === 'buyer' ? 'Cancelled by the buyer.' : o.by === 'admin' ? 'Cancelled by the admin: ' + esc(o.reason) + '.' : o.reason === 'Item finished' ? 'Sorry, ' + esc(d.name) + ' is finished at ' + esc(s.mess) + '.' : 'Cancelled by the seller: ' + esc(o.reason) + '.') + (isB ? ' You have not been charged.' : '') + '</span></div>';
     if (o.state === 'noshow') banner = '<div class="ban bad">' + ic('flag') + '<span>' + esc(s.name) + ' reported that ' + esc(b.name) + ' did not show up. The admin can see this.</span></div>';
-    if (isB && !o.reported && ['chat', 'placed', 'done'].indexOf(o.state) > -1) act += '<button class="btn danger-ghost" data-a="o-report" data-id="' + o.id + '">Report seller</button>';
-    if (isB && o.reported) act += '<p class="muted center">Report sent. The admin is reviewing it.</p>';
-    if (adm && ['pending', 'chat', 'placed'].indexOf(o.state) > -1) act = '<button class="btn danger" data-a="a-cancel" data-id="' + o.id + '">Cancel this order</button>';
+    var iRep = PS.S.reports.some(function (r) { return r.oid === o.id && r.reporterId === me.id; }), rep = '';
+    if ((isS || isB) && o.state !== 'pending') rep = iRep ? '<span class="rep-sent">' + ic('flag') + 'Reported</span>' : '<button class="link rep-l" data-a="o-report" data-id="' + o.id + '">' + ic('flag') + 'Report ' + (isS ? 'buyer' : 'seller') + '</button>';
+    if ((isS || isB) && !iRep && ['done', 'cancelled', 'noshow'].indexOf(o.state) > -1) act += '<button class="btn danger-ghost" data-a="o-report" data-id="' + o.id + '">' + ic('flag') + 'Report ' + (isS ? 'buyer' : 'seller') + '</button>';
+    if (iRep) act += '<p class="muted center">Report sent. The admin is reviewing it.</p>';
+    if (adm && ['pending', 'chat', 'placed', 'handed'].indexOf(o.state) > -1) act = '<button class="btn danger" data-a="a-cancel" data-id="' + o.id + '">Cancel this order</button>';
     var parties = adm ? '<div class="pty"><div><small>Buyer</small><b>' + esc(b.name) + '</b><span>' + esc(b.email) + '</span><span>' + esc(b.dev) + '</span></div><div><small>Seller</small><b>' + esc(s.name) + '</b><span>' + esc(s.email) + '</span><span>' + esc(s.dev) + '</span></div></div>' :
       '<div class="pty"><div><small>' + (isS ? 'Buyer' : 'Seller') + '</small><b>' + esc(other.name) + '</b><span>' + esc(other.block) + (other.mess ? ' · ' + esc(other.mess) : '') + '</span></div><div><small>' + (isS ? 'You earn' : 'You pay') + '</small><b>' + money(o.amount) + '</b><span>' + (isB ? (o.full > o.amount ? 'Instead of ' + money(o.full) : o.qty + ' plate' + (o.qty > 1 ? 's' : '')) : o.qty + ' plate' + (o.qty > 1 ? 's' : '')) + '</span></div></div>';
-    var html = '<div class="o-head"><div class="o-dish"><b>' + o.qty + ' × ' + esc(d.name) + '</b><span>' + esc(s.mess) + ' · ' + dayLabel(o) + ' ' + o.slot + ' · ' + o.time + '</span></div>' + pill(o) + '</div>' + trkFull(o) + banner +
-      (act ? '<div class="o-act">' + act + '</div>' : '') + parties + chatBlock(o, role) + '<h4 class="sec">Timeline</h4>' + timeline(o);
+    var html = '<div class="o-head"><div class="o-dish"><b>' + o.qty + ' × ' + esc(d.name) + '</b><span>' + esc(s.mess) + ' · ' + dayLabel(o) + ' ' + o.slot + ' · ' + o.time + '</span></div>' + pill(o) + '</div>' + trkFull(o) + banner + chatBlock(o, role, bar, rep) +
+      (act ? '<div class="o-act">' + act + '</div>' : '') + parties + '<h4 class="sec">Timeline</h4>' + timeline(o);
     return { title: 'Order #' + o.id, sub: adm ? 'Placed ' + fmtDT(o.t) : (isS ? 'You are selling' : 'You are buying') + ' · ' + fmtDT(o.t), html: html };
   }
   function chatPrompt(me) {
@@ -540,7 +552,7 @@
       '<div class="two"><label class="fld sel" for="pBlock"><span class="fl">Hostel block</span><span class="fw">' + ic('building') + '<select id="pBlock">' + BLOCKS.map(function (b) { return '<option ' + (me.block === b ? 'selected' : '') + '>' + b + '</option>'; }).join('') + '</select></span></label>' +
       '<label class="fld sel" for="pMess"><span class="fl">Mess plan</span><span class="fw">' + ic('pin') + '<select id="pMess"><option value="" ' + (me.messType === 'normal' ? 'selected' : '') + '>' + OTHERS + '</option>' + MESSES.map(function (b) { return '<option value="' + b + '" ' + (me.mess === b ? 'selected' : '') + '>' + b + '</option>'; }).join('') + '</select></span></label></div>' +
       '<button class="btn" type="submit"><span class="lbl">Save changes</span><span class="spin"></span></button></form></section>' +
-      '<div class="stackc"><section class="card rise" style="--i:1"><form data-f="pw" novalidate><h4 class="sec first">Change password</h4>' + fld({ id: 'cOld', label: 'Current password', type: 'password', icon: 'lock', ac: 'current-password', eye: true }) + fld({ id: 'cNew', label: 'New password', type: 'password', icon: 'key', ac: 'new-password', eye: true }) + '<div class="meter" id="meter"><i></i><i></i><i></i><i></i></div><button class="btn" type="submit"><span class="lbl">Update password</span><span class="spin"></span></button></form></section>' +
+      '<div class="stackc"><section class="card rise" style="--i:1"><h4 class="sec first">Sign-in</h4><p class="muted">You sign in with your VIT Google account, so there is no password to change here.</p></section>' +
       '<section class="card rise" style="--i:2"><h4 class="sec first">Appearance</h4><div class="seg"><button class="' + (!dark ? 'on' : '') + '" data-a="theme-set" data-v="light">' + ic('sun') + 'Light</button><button class="' + (dark ? 'on' : '') + '" data-a="theme-set" data-v="dark">' + ic('moon') + 'Dark</button></div><h4 class="sec">Session</h4><button class="btn ghost" data-a="logout">' + ic('logout') + 'Log out</button></section></div></div>';
   }
 
@@ -553,7 +565,7 @@
     return shell(me, { items: items, tabs: tabs }, v).replace('<div class="shell is-admin">', '<div class="shell is-admin">');
   }
   function donutSVG(P) {
-    var S = PS.S, parts = [['done', 'Completed', '--c-ok'], ['placed', 'Order placed', '--c-brand'], ['chat', 'In chat', '--c-acc'], ['pending', 'Waiting', '--c-warn'], ['cancelled', 'Cancelled', '--c-mut'], ['noshow', 'No-show', '--c-bad']];
+    var S = PS.S, parts = [['done', 'Completed', '--c-ok'], ['placed', 'Order placed', '--c-brand'], ['handed', 'Handed over', '--c-brand'], ['chat', 'In chat', '--c-acc'], ['pending', 'Waiting', '--c-warn'], ['cancelled', 'Cancelled', '--c-mut'], ['noshow', 'No-show', '--c-bad']];
     var tot = S.orders.length || 1, C = 2 * Math.PI * 54, off = 0;
     var segs = parts.map(function (p) {
       var n = S.orders.filter(function (o) { return o.state === p[0]; }).length, len = C * n / tot, el = n ? '<circle cx="70" cy="70" r="54" class="seg" style="stroke:var(' + p[2] + ');--len:' + len.toFixed(2) + ';--off:' + (-off).toFixed(2) + '" stroke-dasharray="' + len.toFixed(2) + ' ' + C.toFixed(2) + '" stroke-dashoffset="' + (-off).toFixed(2) + '"/>' : '';
@@ -594,7 +606,7 @@
     });
   }
   function vaOrders() {
-    var chips = ['all', 'pending', 'chat', 'placed', 'done', 'cancelled', 'noshow'].map(function (s) { return '<button class="chip ' + (ui.ao.st === s ? 'on' : '') + '" data-a="ao-st" data-v="' + s + '">' + (s === 'all' ? 'All' : STL[s]) + '</button>'; }).join('');
+    var chips = ['all', 'pending', 'chat', 'placed', 'handed', 'done', 'cancelled', 'noshow'].map(function (s) { return '<button class="chip ' + (ui.ao.st === s ? 'on' : '') + '" data-a="ao-st" data-v="' + s + '">' + (s === 'all' ? 'All' : STL[s]) + '</button>'; }).join('');
     return '<div class="toolbar rise"><label class="search">' + ic('search') + '<input id="aoq" type="search" placeholder="Search order #, person or dish" value="' + esc(ui.ao.q) + '" autocomplete="off"></label><div class="chips">' + chips + '</div></div>' +
       '<div class="tbl-w card rise" style="--i:1"><table class="tbl"><thead><tr><th>Order</th><th>Buyer</th><th>Seller</th><th>Items</th><th class="num">Amount</th><th>Status</th><th>Rating</th><th>Placed</th></tr></thead><tbody id="aoBody">' + ordersTable(filteredAdminOrders()) + '</tbody></table></div>';
   }
@@ -662,7 +674,7 @@
       '<section class="card rise" style="--i:1"><h3>Menu and prices</h3><p class="muted">Reference prices for the quick-fill buttons. Sellers type their own food name and prices.</p><div class="menu-ed">' + menuDraft.map(function (d, i) {
         return '<div class="mrow"><input data-mi="' + i + '" data-k="name" value="' + esc(d.name) + '" placeholder="Dish name" aria-label="Dish name"><span class="cur">₹</span><input data-mi="' + i + '" data-k="price" type="number" min="20" max="500" value="' + d.price + '" aria-label="Price"><label class="sw"><input type="checkbox" data-mi="' + i + '" data-k="on" ' + (d.on ? 'checked' : '') + '><i></i></label></div>';
       }).join('') + '</div><div class="row2"><button class="btn ghost" data-a="menu-add">' + ic('plus') + 'Add dish</button><button class="btn" data-a="menu-save"><span class="lbl">Save menu</span><span class="spin"></span></button></div></section></div>' +
-      '<div class="cols"><section class="card rise" style="--i:2"><form data-f="pw" novalidate><h3>Admin password</h3>' + fld({ id: 'cOld', label: 'Current password', type: 'password', icon: 'lock', ac: 'current-password', eye: true }) + fld({ id: 'cNew', label: 'New password', type: 'password', icon: 'key', ac: 'new-password', eye: true }) + '<div class="meter" id="meter"><i></i><i></i><i></i><i></i></div><button class="btn" type="submit"><span class="lbl">Update password</span><span class="spin"></span></button></form></section>' +
+      '<div class="cols"><section class="card rise" style="--i:2"><h3>Admins</h3><p class="muted">These Google accounts can open the admin console. Add a person by the email of their Google account.</p><ul class="feed adm-list">' + (PS.S.admins || []).map(function (e) { var self = e === String(me.email || '').toLowerCase(); return '<li><span><b>' + esc(e) + '</b>' + (self ? '<small>You</small>' : '') + '</span>' + (self ? '' : '<button class="btn danger-ghost sm" data-a="a-admin-del" data-v="' + esc(e) + '">Remove</button>') + '</li>'; }).join('') + '</ul><label class="fld"><span class="fl">Add an admin</span><span class="fw"><input id="newAdmin" type="email" maxlength="80" placeholder="name@gmail.com" autocomplete="off"></span></label><button class="btn" data-a="a-admin-add"><span class="lbl">Make admin</span><span class="spin"></span></button></section>' +
       '<section class="card rise" style="--i:3"><h3>Maintenance mode</h3><p class="muted">' + (PS.maintenance().on ? '<b>The site is paused.</b> Students see a back-soon screen and cannot order. You can still use everything.' : 'Pause the whole site at any time. Students see a back-soon screen and cannot place or change orders. You keep full access.') + '</p><label class="fld"><span class="fl">Message students see</span><span class="fw"><input id="mMsg" maxlength="160" value="' + esc(PS.maintenance().msg || '') + '" placeholder="Back at 9 pm. Sorry!"></span></label><button class="btn ' + (PS.maintenance().on ? '' : 'danger-ghost') + '" data-a="a-maint" data-v="' + (PS.maintenance().on ? '0' : '1') + '">' + (PS.maintenance().on ? 'Resume the site' : 'Pause the site') + '</button></section>' +
       '<section class="card rise" style="--i:4"><h3>Posting hours</h3><p class="muted">' + (PS.S.settings.ignoreHours ? '<b>Test mode is ON.</b> Students can post at any time and offers are not deleted at 2:30 pm / 9:30 pm. Turn it back on before launch.' : 'Plates can be posted 12:00 to 2:30 pm (lunch) and 7:00 to 9:00 pm (dinner). Switch this off only while testing.') + '</p><button class="btn ' + (PS.S.settings.ignoreHours ? '' : 'danger-ghost') + '" data-a="a-hours" data-v="' + (PS.S.settings.ignoreHours ? '0' : '1') + '">' + (PS.S.settings.ignoreHours ? 'Turn posting hours back ON' : 'Switch posting hours OFF (testing)') + '</button></section></div>';
   }
@@ -707,7 +719,6 @@
     }
     var ae = document.activeElement, typing = ae && $('#main') && $('#main').contains(ae) && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName) && ae.id !== 'exq' && ae.id !== 'aoq' && ae.id !== 'auq';
     if (src === 'remote' && typing) { pendingRender = true; } else render(false);
-    setTimeout(function () { chatPrompt(me); }, 0);
     Drawer.refresh();
   }
   document.addEventListener('focusout', function () { if (pendingRender) { pendingRender = false; setTimeout(function () { render(false); }, 50); } });
@@ -768,11 +779,12 @@
     ui.decBody = body;
   }
   function reportModal(id) {
-    var reasons = ['Seller did not give the plate', 'Asked for more money', 'Rude or unsafe', 'Something else'];
+    var oo = PS.S.orders.find(function (x) { return x.id === id; }), asS = oo && oo.sid === PS.me().id;
+    var reasons = asS ? ['Buyer did not pay', 'Buyer did not come', 'Rude or unsafe', 'Something else'] : ['Seller did not give the plate', 'Asked for more money', 'Rude or unsafe', 'Something else'];
     ui.rep = { id: id, reason: reasons[0] };
     var body = function () { return '<div class="optl">' + reasons.map(function (r) { return '<button type="button" class="opt ' + (ui.rep.reason === r ? 'on' : '') + '" data-a="rep-set" data-v="' + esc(r) + '">' + r + '</button>'; }).join('') + '</div><label class="fld"><span class="fl">What happened? (optional)</span><span class="fw"><input id="repNote" maxlength="200" placeholder="A short note for the admin"></span></label><p class="muted small">The admin sees the order timeline and this chat. The chat is kept as evidence.</p>'; };
     ui.repApi = Modal.open({
-      title: 'Report the seller', icon: 'flag', tone: 'bad', body: body(), cls: 'sm',
+      title: asS ? 'Report the buyer' : 'Report the seller', icon: 'flag', tone: 'bad', body: body(), cls: 'sm',
       actions: [{ label: 'Cancel', cls: 'ghost' }, { label: 'Send report', cls: 'danger', run: async function (m) {
         var note = ($('#repNote', m.el) || {}).value, r = await PS.report(PS.me().id, id, ui.rep.reason, note);
         if (!r.ok) { failMsg(r); return; }
@@ -820,8 +832,6 @@
       busy(el, true); var r = await PS.googleSignIn();
       if (!r.ok) { busy(el, false); authAlert(r.msg, 'bad'); }
     },
-    'admin-login': function () { ui.auth.admin = true; $('#authPanel').innerHTML = authPanel(); },
-    'g-back': function () { ui.auth.admin = false; $('#authPanel').innerHTML = authPanel(); },
     'pw-eye': function (el) { var i = el.parentNode.querySelector('input'), show = i.type === 'password'; i.type = show ? 'text' : 'password'; el.innerHTML = ic(show ? 'eyeoff' : 'eye'); },
     forgot: function () {
       Modal.open({ title: 'Forgot your password?', icon: 'key', cls: 'sm', sub: 'Enter your college email. We will email you a link to choose a new password.',
@@ -836,6 +846,17 @@
       Toast.show({ type: off ? 'warn' : 'success', title: off ? 'Posting hours are OFF (test mode)' : 'Posting hours are back ON' });
     },
     'maint-retry': async function (el) { busy(el, true); await PS.refresh(); busy(el, false); render(true); },
+    'a-admin-add': async function (el) {
+      var em = (($('#newAdmin') || {}).value || '').trim().toLowerCase(); if (!em) return Toast.show({ type: 'warn', title: 'Type an email first' });
+      var ok = await Modal.confirm({ title: 'Make ' + em + ' an admin?', msg: 'They get full admin access after signing in with that Google account. They can see every student and order.', label: 'Make admin', icon: 'key' }); if (!ok) return;
+      busy(el, true); var r = await PS.addAdmin(em); busy(el, false); if (!r.ok) return failMsg(r);
+      Toast.show({ type: 'success', title: 'Admin added', msg: em });
+    },
+    'a-admin-del': async function (el) {
+      var em = el.dataset.v, ok = await Modal.confirm({ title: 'Remove ' + em + ' as admin?', msg: 'They will become a normal student account the next time they open the site.', label: 'Remove admin', danger: true, icon: 'alert' }); if (!ok) return;
+      var r = await PS.removeAdmin(em); if (!r.ok) return failMsg(r);
+      Toast.show({ type: 'success', title: 'Admin removed' });
+    },
     'a-maint': async function (el) {
       var on = el.dataset.v === '1', msg = ($('#mMsg') || {}).value || '';
       if (on) { var ok = await Modal.confirm({ title: 'Pause the site?', msg: 'Students will see a back-soon screen and cannot place or change orders until you resume. You keep full access.', label: 'Pause the site', danger: true, icon: 'alert' }); if (!ok) return; }
@@ -855,8 +876,9 @@
     'a-order': function (el) { openOrder(+el.dataset.id); },
     'o-accept': async function (el) { var r = await PS.accept(PS.me().id, +el.dataset.id); if (!r.ok) return failMsg(r); Toast.show({ type: 'success', title: 'Accepted', msg: 'The chat is open. Send your meeting and payment details.' }); },
     'o-decline': function (el) { declineModal(+el.dataset.id); },
-    'o-confirm': async function (el) { var r = await PS.confirm(PS.me().id, +el.dataset.id); if (!r.ok) return failMsg(r); if (r.data === 'placed') Result.show({ type: 'success', title: 'Order placed!', msg: 'Both of you confirmed. Meet at the counter and complete the handover.', btn: 'Great' }); else Toast.show({ type: 'success', title: 'You confirmed', msg: 'Waiting for the other person.' }); },
+    'o-confirm': async function (el) { var r = await PS.confirm(PS.me().id, +el.dataset.id); if (!r.ok) return failMsg(r); if (r.data !== 'placed') Toast.show({ type: 'success', title: 'You confirmed', msg: 'Waiting for the other person.' }); },
     'o-cancel': async function (el) { var ok = await Modal.confirm({ title: 'Cancel this request?', msg: 'The plate goes back on offer. You have not been charged.', label: 'Cancel request', danger: true }); if (!ok) return; var r = await PS.cancel(PS.me().id, +el.dataset.id, 'Cancelled by buyer'); if (!r.ok) return failMsg(r); Toast.show({ type: 'info', title: 'Request cancelled' }); },
+    'o-handed': async function (el) { var ok = await Modal.confirm({ title: 'Plate handed over?', msg: 'Tap this only after the buyer has the plate.', label: 'Yes, handed over', icon: 'check' }); if (!ok) return; var r = await PS.handOver(+el.dataset.id); if (!r.ok) return failMsg(r); Toast.show({ type: 'success', title: 'Marked as handed over', msg: 'The buyer will confirm and rate.' }); },
     'o-got': function (el) { ratingModal(+el.dataset.id); },
     'o-noshow': async function (el) { var ok = await Modal.confirm({ title: 'Report a no-show?', msg: 'The admin will be told and the buyer gets a strike. Only do this if they really did not arrive.', label: 'Report no-show', danger: true, icon: 'flag' }); if (!ok) return; var r = await PS.noShow(PS.me().id, +el.dataset.id); if (!r.ok) return failMsg(r); Toast.show({ type: 'warn', title: 'No-show reported', msg: 'The admin can see the evidence.' }); },
     'o-report': function (el) { reportModal(+el.dataset.id); },

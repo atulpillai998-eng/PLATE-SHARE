@@ -6,7 +6,7 @@
   'use strict';
   var CFG = window.PS_CONFIG || {};
   var E = window.PSEngine;
-  var DAY = 864e5, ACTIVE = ['pending', 'chat', 'placed'];
+  var DAY = 864e5, ACTIVE = ['pending', 'chat', 'placed', 'handed'];
 
   function mkStore(kind) {
     var mem = {}, ok = true;
@@ -175,7 +175,7 @@
     },
     googleSignIn: async function () {
       if (!sb) return { ok: false, msg: 'The site could not load. Refresh the page.' };
-      var r = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname, queryParams: { hd: E.DOMAIN, prompt: 'select_account' } } });
+      var r = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname, queryParams: { prompt: 'select_account' } } });
       return r && r.error ? { ok: false, msg: 'Google sign-in is not available right now. Please try again in a moment.' } : { ok: true };
     },
     // Supabase sends the person back with an error in the address when the account was refused.
@@ -184,7 +184,7 @@
       var m = /error_description=([^&]+)/.exec(txt); if (!m) return '';
       var d = ''; try { d = decodeURIComponent(m[1].replace(/\+/g, ' ')); } catch (e) { d = m[1]; }
       try { history.replaceState(null, '', location.pathname); } catch (e) {}
-      return /only vit|database error|not allowed|signup/i.test(d) ? 'Only VIT Google accounts ending in @' + E.DOMAIN + ' can join. Choose your VIT account.' : (d || 'Google sign-in did not finish.');
+      return /only vit|database error|not allowed|signup/i.test(d) ? 'Only VIT Google accounts ending in @' + E.DOMAIN + ' can join. Choose your VIT account.' + (d ? ' (Reason: ' + d.slice(0, 140) + ')' : '') : (d || 'Google sign-in did not finish.');
     },
     completeSetup: function (f) { return call('completeSetup', [f]); },
     logout: function () { dropSession(''); },
@@ -220,6 +220,7 @@
     confirm: function (uid, id) { return call('confirm', [id]); },
     cancel: function (uid, id, reason) { return call('cancel', [id, reason]); },
     noShow: function (uid, id) { return call('noShow', [id]); },
+    handOver: function (id) { return call('handOver', [id]); },
     complete: function (uid, id, rating) { return call('complete', [id, rating]); },
     chat: function (uid, id, text) { return call('chat', [id, text]); },
     report: function (uid, id, reason, note) { return call('report', [id, reason, note]); },
@@ -234,14 +235,16 @@
     saveMenu: function (aid, rows) { return call('saveMenu', [rows]); },
     setMaintenance: function (on, msg) { return call('setMaintenance', [on, msg]); },
     setPostingHours: function (ignore) { return call('setPostingHours', [!!ignore]); },
+    addAdmin: function (email) { return call('addAdmin', [email]); },
+    removeAdmin: function (email) { return call('removeAdmin', [email]); },
     resetPassword: function (aid, uid) { return call('resetPassword', [uid]); },
 
     /* ----- read helpers (work on what the server sent) ----- */
     notifs: function (uid) { return S.notifs.filter(function (n) { return n.uid === uid; }); },
     unread: function (uid) { return S.notifs.filter(function (n) { return n.uid === uid && !n.read; }).length; },
     needsAction: function (o, uid) {
-      if (o.sid === uid) return o.state === 'pending' || (o.state === 'chat' && !o.confirmS);
-      if (o.bid === uid) return (o.state === 'chat' && !o.confirmB) || o.state === 'placed';
+      if (o.sid === uid) return o.state === 'pending' || (o.state === 'chat' && !o.confirmS) || o.state === 'placed';
+      if (o.bid === uid) return (o.state === 'chat' && !o.confirmB) || o.state === 'handed';
       return false;
     },
     stats: function (uid) {
