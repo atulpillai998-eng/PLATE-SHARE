@@ -451,13 +451,13 @@
   }
   var itemSeq = 0;
   function p12(s) { var m = /^(\d{1,2}):(\d{2}) (am|pm)$/.exec(String(s)); if (!m) return -1; return ((+m[1] % 12) + (m[3] === 'pm' ? 12 : 0)) * 60 + +m[2]; }
-  function slotOk(slot, s) { var t = p12(s); return slot === 'Lunch' ? t >= 660 && t <= 960 : t >= 1080 && t <= 1350; }
+  function slotOk(slot, s) { var t = p12(s); return slot === 'Lunch' ? t >= 720 && t <= 870 : t >= 1140 && t <= 1260; }
   function to24(s) { var t = p12(s); if (t < 0) return ''; return ('0' + Math.floor(t / 60)).slice(-2) + ':' + ('0' + t % 60).slice(-2); }
   document.addEventListener('change', function (e) {
     var t = e.target; if (!t || t.id !== 'sTime' || !t.value) return;
     var h = +t.value.slice(0, 2), mm = t.value.slice(3, 5), s = ((h % 12) || 12) + ':' + mm + ' ' + (h >= 12 ? 'pm' : 'am'), f = ui.sell;
     if (!slotOk(f.slot, s)) {
-      Toast.show({ type: 'error', title: 'Time is outside ' + f.slot.toLowerCase(), msg: f.slot === 'Lunch' ? 'Pick a time between 11:00 am and 4:00 pm.' : 'Pick a time between 6:00 pm and 10:30 pm.' });
+      Toast.show({ type: 'error', title: 'Time is outside ' + f.slot.toLowerCase(), msg: f.slot === 'Lunch' ? 'Pick a time between 12:00 pm and 2:30 pm.' : 'Pick a time between 7:00 pm and 9:00 pm.' });
       t.value = to24(f.time); return;
     }
     f.time = s; $$('[data-a="s-time"]').forEach(function (c) { c.classList.remove('on'); });
@@ -483,22 +483,22 @@
     if (me.messType !== 'paid') {
       return '<div class="empty-state big rise"><div class="es-art">' + ic('coins') + '</div><h3>Selling is for paid-mess students</h3><p>If you have a paid mess plan with credits that expire at month end, switch your profile and start selling spare plates at almost half price.</p><button class="btn" data-a="go" data-v="profile">Update my profile</button></div>';
     }
-    var f = ui.sell, S = PS.S, st = PS.stats(me.id), L = PS.limits();
+    var f = ui.sell, S = PS.S, st = PS.stats(me.id), L = PS.limits(), W = S.window || { open: true, slot: f.slot, msg: '' };
+    if (W.open) { f.day = 'Today'; f.slot = W.slot; }
     if (!f.items.length) f.items.push(newItem());
     if (TIMES[f.slot].indexOf(f.time) < 0 && !slotOk(f.slot, f.time)) f.time = TIMES[f.slot][1];
     var mine = S.offers.filter(function (o) { return o.sid === me.id; }), reqs = S.orders.filter(function (o) { return o.sid === me.id && o.state === 'pending'; });
     var wk = PS.weekFor(me.id), chip = function (a, v, on, l) { return '<button type="button" class="chip ' + (on ? 'on' : '') + '" data-a="' + a + '" data-v="' + v + '">' + l + '</button>'; };
     return '<div class="kpis rise"><div class="kpi"><span>' + ic('wallet') + 'Earned</span>' + cnt(st.earned, '₹') + '</div><div class="kpi"><span>' + ic('plate') + 'Plates sold</span>' + cnt(st.plates) + '</div><div class="kpi"><span>' + ic('star') + 'Rating</span>' + (st.avg ? cnt(st.avg, '', '', 1) : '<b>New</b>') + '</div><div class="kpi"><span>' + ic('bolt') + 'Waiting for you</span>' + cnt(reqs.length) + '</div></div>' +
       '<div class="cols"><section class="card rise" style="--i:1"><h3>Post a spare plate</h3><p class="muted">Credits expire at month end. Sell steadily, not all at once.</p>' +
-      '<div class="lbl">Day</div><div class="chips">' + ['Today', 'Tomorrow'].map(function (x) { return chip('s-day', x, f.day === x, x); }).join('') + '</div>' +
-      '<div class="lbl">Meal</div><div class="chips">' + ['Lunch', 'Dinner'].map(function (x) { return chip('s-slot', x, f.slot === x, x); }).join('') + '</div>' +
-      '<div class="lbl">Schedule a time</div><div class="chips">' + TIMES[f.slot].map(function (x) { return chip('s-time', x, f.time === x, x); }).join('') + '</div>' +
+      (W.open ? '<div class="alert info" style="margin:6px 0 10px">' + ic('clock') + '<span><b>' + f.slot + ' time.</b> ' + esc(W.msg) + '</span></div>' : '') +
+            (W.open ? ('<div class="lbl">Schedule a time</div><div class="chips">' + TIMES[f.slot].map(function (x) { return chip('s-time', x, f.time === x, x); }).join('') + '</div>' +
       '<label class="fld" for="sTime" style="margin-top:10px"><span class="fl">Or set your own time</span><span class="fw">' + ic('clock') + '<input id="sTime" type="time" value="' + (TIMES[f.slot].indexOf(f.time) < 0 ? to24(f.time) : '') + '"></span><small class="hint">' + (f.slot === 'Lunch' ? '11:00 am to 4:00 pm' : '6:00 pm to 10:30 pm') + '</small></label>' +
       '<div class="lbl">Plates</div><div class="stepper"><button type="button" data-a="s-qty" data-v="-1" aria-label="Fewer">' + ic('minus') + '</button><b>' + f.qty + '</b><button type="button" data-a="s-qty" data-v="1" aria-label="More">' + ic('plus') + '</button></div>' +
       '<div class="lbl">What are you selling? <span class="cap">max ' + money(L.maxOrig) + ' original · at least ' + L.minDisc + '% off</span></div><div class="pgrid" id="itemList">' + f.items.map(itemRow).join('') + '</div>' +
       '<div class="row-add">' + (f.items.length < 4 ? '<button type="button" class="chip" data-a="it-add">' + ic('plus') + 'Add another dish</button>' : '') + '</div>' +
       '<div class="lbl">Quick fill from the mess menu</div><div class="chips">' + S.menu.filter(function (d) { return d.on; }).map(function (d) { return chip('it-menu', d.id, false, esc(d.name)); }).join('') + '</div>' +
-      '<button class="btn lg block" data-a="post-offer"><span class="lbl">Post offer</span><span class="spin"></span></button></section>' +
+      '<button class="btn lg block" data-a="post-offer"><span class="lbl">Post offer</span><span class="spin"></span></button></section>') : '<div class="empty-mini" style="padding:22px 6px;text-align:center">' + ic('clock') + '<p style="margin:10px 0 0"><b>' + esc(W.msg) + '</b></p></div></section>') +
       '<section class="card rise" style="--i:2"><h3>Earnings, last 7 days</h3>' + barsGeneric(wk.map(function (d) { return { label: d.label, v: d.value }; }), { label: 'Earnings per day', fmt: function (v) { return v >= 1 ? '₹' + Math.round(v) : '0'; }, minMax: 200 }) + '</section></div>' +
       '<h3 class="sec">Requests waiting for you</h3><div class="ords">' + (reqs.length ? reqs.map(function (o, i) { return orderRow(o, me, i); }).join('') : '<div class="empty-mini">No new requests. They appear here the moment a student asks.</div>') + '</div>' +
       '<h3 class="sec">Your listings</h3><div class="lst">' + (mine.length ? mine.map(function (o) {

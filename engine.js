@@ -110,7 +110,29 @@
   function adminIds() { return S.users.filter(function (u) { return u.role === 'admin'; }).map(function (u) { return u.id; }); }
   function olog(o, t) { o.log.push([now(), t]); }
   function sys(o, t) { o.chat.push({ from: 'system', text: t, ts: now() }); }
+  /* Daily selling windows, Indian time: lunch plates 12:00-14:30, dinner plates 19:00-21:00.
+     Unsold lunch offers vanish at 14:30 and unsold dinner offers at 21:30. */
+  var MIN = 6e4, WIN = { lunchOpen: 720, lunchEnd: 870, dinnerOpen: 1140, dinnerPost: 1260, dinnerEnd: 1290 };
+  function minsOfDay(t) { return Math.floor(((t + IST) % DAY) / MIN); }
+  function sellWindow(t) {
+    var m = minsOfDay(t);
+    if (m >= WIN.lunchOpen && m < WIN.lunchEnd) return { open: true, slot: 'Lunch', msg: 'Lunch plates can be posted until 2:30 pm. Unsold ones disappear at 2:30 pm.' };
+    if (m >= WIN.dinnerOpen && m < WIN.dinnerPost) return { open: true, slot: 'Dinner', msg: 'Dinner plates can be posted until 9:00 pm. Unsold ones disappear at 9:30 pm.' };
+    if (m < WIN.lunchOpen) return { open: false, slot: '', msg: 'Posting is closed right now. Come back today at 12:00 pm to post lunch plates.' };
+    if (m < WIN.dinnerOpen) return { open: false, slot: '', msg: 'Lunch is over. Come back at 7:00 pm to post dinner plates.' };
+    return { open: false, slot: '', msg: 'Posting is closed for today. Wait for tomorrow 12:00 pm.' };
+  }
+  function offerEnd(o) { return dayStart(o.created) + (o.slot === 'Lunch' ? WIN.lunchEnd : WIN.dinnerEnd) * MIN; }
+  function sweepOffers() {
+    var gone = S.offers.filter(function (o) { return now() >= offerEnd(o); });
+    if (!gone.length) return;
+    gone.forEach(function (of) {
+      S.orders.filter(function (q) { return q.offerId === of.id && q.state === 'pending'; }).forEach(function (q) { cancelO(q, 'The ' + of.slot.toLowerCase() + ' time is over', 'seller'); });
+    });
+    S.offers = S.offers.filter(function (o) { return gone.indexOf(o) < 0; }); DIRTY = true;
+  }
   function sweep() {
+    sweepOffers();
     S.orders.forEach(function (o) {
       if (o.expiresAt && now() >= o.expiresAt && !o.hold && !o.chatDeleted) { o.chat = []; o.chatDeleted = true; DIRTY = true; }
     });
@@ -203,7 +225,9 @@
     var items = (f.items || []).filter(function (x) { return x && (String(x.name || '').trim() || x.orig || x.price); });
     if (!items.length) fail('Add at least one food item.');
     if (items.length > 4) fail('You can add up to 4 items per offer.');
-    if (['Lunch', 'Dinner'].indexOf(f.slot) < 0 || ['Today', 'Tomorrow'].indexOf(f.day) < 0) fail('Pick a day and a meal.');
+    var win = sellWindow(now());
+    if (!win.open) fail(win.msg);
+    f.day = 'Today'; f.slot = win.slot; // only the current meal can be posted, for today
     if (S.offers.filter(function (o) { return o.sid === u.id; }).length >= 4) fail('You already have 4 active listings. Remove one first.');
     var qty = Math.max(1, Math.min(S.settings.maxPlates, Math.floor(+f.qty || 1)));
     S.customs = S.customs || {};
@@ -448,7 +472,7 @@
     orders.forEach(function (o) { if (S.customs && S.customs[o.dish]) customs[o.dish] = S.customs[o.dish]; });
     S.offers.forEach(function (o) { o.dishes.forEach(function (d) { if (S.customs && S.customs[d]) customs[d] = S.customs[d]; }); });
     return {
-      v: 5, now: now(), me: me ? me.id : null, users: users, ratings: ratings, menu: S.menu, customs: customs, offers: S.offers, orders: orders, reports: reports,
+      v: 5, now: now(), window: sellWindow(now()), me: me ? me.id : null, users: users, ratings: ratings, menu: S.menu, customs: customs, offers: S.offers, orders: orders, reports: reports,
       blocked: admin ? S.blocked : [], audit: admin ? S.audit : [], notifs: S.notifs.filter(function (n) { return n.uid === uid; }),
       settings: S.settings, maintenance: { on: !!S.settings.maintenance, msg: S.settings.maintMsg || '' }
     };
