@@ -240,7 +240,6 @@
     return '<form data-f="su2" novalidate>' + steps + '<h2>Where do you eat?</h2><p class="sub">This decides whether you can sell plates or only buy them.</p>' +
       '<label class="fld sel" for="sMess"><span class="fl">Your mess</span><span class="fw">' + ic('pin') + '<select id="sMess"><option value="" disabled ' + (su.pick ? '' : 'selected') + '>Select your mess</option>' + PS.MESSES.map(function (m) { return '<option value="' + m.n + '" ' + (su.pick === m.n ? 'selected' : '') + '>' + m.n + ' (' + m.caterer + ')</option>'; }).join('') + '<option value="others" ' + (su.pick === 'others' ? 'selected' : '') + '>' + OTHERS + '</option></select></span><small class="ferr" id="sMess-e"></small><small class="hint" id="messNote">' + messNote(su.pick) + '</small></label>' +
       '<label class="fld sel" for="sBlock"><span class="fl">Hostel block you live in</span><span class="fw">' + ic('building') + '<select id="sBlock">' + BLOCKS.map(function (b) { return '<option ' + (su.block === b ? 'selected' : '') + '>' + b + '</option>'; }).join('') + '</select></span></label>' +
-      fld({ id: 'sUpi', label: 'UPI ID', icon: 'wallet', ph: 'name@bank', val: su.upi, hint: 'Used to send and receive plate payments.' }) +
       '<div class="row2"><button class="btn ghost" type="button" data-a="su-back">Back</button><button class="btn lg" type="submit"><span class="lbl">Create account</span><span class="spin"></span></button></div></form>';
   }
   function authPanel() {
@@ -255,7 +254,7 @@
       '<p class="lead">Paid-mess students sell the credits they will not use. Everyone else eats the same biryani for almost half the price.</p>' + heroArt() +
       '<div class="hero-stats"><div>' + cnt(P.plates, '', '') + '<span>plates shared</span></div><div>' + cnt(P.saved, '₹', '') + '<span>saved by students</span></div><div>' + cnt(P.students, '', '') + '<span>students on board</span></div></div></div>' +
       '<ol class="hero-steps"><li><b>1</b><span>Sellers post a spare plate</span></li><li><b>2</b><span>Chat, confirm, collect</span></li><li><b>3</b><span>Rate and get paid</span></li></ol></section>' +
-      '<section class="panel"><div class="panel-card" id="authPanel">' + authPanel() + '</div><p class="foot">PlateShare is a student-run marketplace. Payments go straight between students by UPI.</p></section></div>';
+      '<section class="panel"><div class="panel-card" id="authPanel">' + authPanel() + '</div><p class="foot">PlateShare is a student-run marketplace. Payments go straight between students.</p></section></div>';
   }
   function setErr(id, msg) { var l = $('#' + id); if (!l) return; var f = l.closest('.fld'); $('#' + id + '-e').textContent = msg || ''; f.classList.toggle('bad', !!msg); if (msg) { f.classList.remove('shake'); void f.offsetWidth; f.classList.add('shake'); } }
   function authAlert(msg, kind) {
@@ -407,11 +406,11 @@
     }
     if (o.state === 'chat') {
       var mineC = isS ? o.confirmS : o.confirmB, otherC = isS ? o.confirmB : o.confirmS;
-      banner = '<div class="ban info">' + ic('chat') + '<span>' + (isS ? 'Send the meeting spot and your UPI ID in the chat, then tap Confirm order.' : 'Agree the meeting spot in the chat, then tap Confirm order.') + (otherC && !mineC ? ' ' + esc(other.name) + ' has already confirmed.' : '') + '</span></div>';
+      banner = '<div class="ban info">' + ic('chat') + '<span>' + (isS ? 'Send the meeting spot and how you want to be paid in the chat, then tap Confirm order.' : 'Agree the meeting spot in the chat, then tap Confirm order.') + (otherC && !mineC ? ' ' + esc(other.name) + ' has already confirmed.' : '') + '</span></div>';
       if (isS || isB) act = (mineC ? '<button class="btn" disabled>You confirmed. Waiting for ' + esc(other.name) + '</button>' : '<button class="btn" data-a="o-confirm" data-id="' + o.id + '">Confirm order</button>') + (isS ? '<button class="btn ghost" data-a="o-decline" data-id="' + o.id + '">Cannot fulfil</button>' : '<button class="btn ghost" data-a="o-cancel" data-id="' + o.id + '">Cancel request</button>');
     }
     if (o.state === 'placed') {
-      banner = '<div class="ban ok">' + ic('check') + '<span>' + (isS ? 'Order placed. ' + esc(b.name) + ' pays ' + money(o.amount) + ' at the counter. Scan your fingerprint, order ' + o.qty + ' × ' + esc(d.name) + ' and hand it over.' : isB ? 'Order placed. Go to ' + esc(s.mess) + ' around ' + o.time + ', pay ' + money(o.amount) + ' to ' + esc(s.upi) + ' as agreed, and collect your plate.' : 'Order placed and confirmed by both people.') + '</span></div>';
+      banner = '<div class="ban ok">' + ic('check') + '<span>' + (isS ? 'Order placed. ' + esc(b.name) + ' pays ' + money(o.amount) + ' at the counter. Scan your fingerprint, order ' + o.qty + ' × ' + esc(d.name) + ' and hand it over.' : isB ? 'Order placed. Go to ' + esc(s.mess) + ' around ' + o.time + ', pay ' + money(o.amount) + ' as agreed in the chat, and collect your plate.' : 'Order placed and confirmed by both people.') + '</span></div>';
       act = isB ? '<button class="btn" data-a="o-got" data-id="' + o.id + '">Got my plate</button>' : isS ? '<button class="btn danger-ghost" data-a="o-noshow" data-id="' + o.id + '">Buyer did not show up</button><button class="btn ghost" data-a="o-decline" data-id="' + o.id + '">Cannot fulfil</button>' : '';
     }
     if (o.state === 'done') banner = '<div class="ban ok">' + ic('check') + '<span>Completed. ' + (isB ? 'You saved ' + money(Math.max(0, o.full - o.amount)) + '.' : isS ? 'You earned ' + money(o.amount) + '.' : money(o.amount) + ' moved from ' + esc(b.name) + ' to ' + esc(s.name) + '.') + '</span></div>' + (o.rating ? '<div class="rated">' + stars(o.rating.stars) + (o.rating.note ? '<q>' + esc(o.rating.note) + '</q>' : '') + '</div>' : '');
@@ -420,7 +419,7 @@
     if (isB && !o.reported && ['chat', 'placed', 'done'].indexOf(o.state) > -1) act += '<button class="btn danger-ghost" data-a="o-report" data-id="' + o.id + '">Report seller</button>';
     if (isB && o.reported) act += '<p class="muted center">Report sent. The admin is reviewing it.</p>';
     if (adm && ['pending', 'chat', 'placed'].indexOf(o.state) > -1) act = '<button class="btn danger" data-a="a-cancel" data-id="' + o.id + '">Cancel this order</button>';
-    var parties = adm ? '<div class="pty"><div><small>Buyer</small><b>' + esc(b.name) + '</b><span>' + esc(b.email) + '</span><span>' + esc(b.dev) + ' · ' + esc(b.upi) + '</span></div><div><small>Seller</small><b>' + esc(s.name) + '</b><span>' + esc(s.email) + '</span><span>' + esc(s.dev) + ' · ' + esc(s.upi) + '</span></div></div>' :
+    var parties = adm ? '<div class="pty"><div><small>Buyer</small><b>' + esc(b.name) + '</b><span>' + esc(b.email) + '</span><span>' + esc(b.dev) + '</span></div><div><small>Seller</small><b>' + esc(s.name) + '</b><span>' + esc(s.email) + '</span><span>' + esc(s.dev) + '</span></div></div>' :
       '<div class="pty"><div><small>' + (isS ? 'Buyer' : 'Seller') + '</small><b>' + esc(other.name) + '</b><span>' + esc(other.block) + (other.mess ? ' · ' + esc(other.mess) : '') + '</span></div><div><small>' + (isS ? 'You earn' : 'You pay') + '</small><b>' + money(o.amount) + '</b><span>' + (isB ? (o.full > o.amount ? 'Instead of ' + money(o.full) : o.qty + ' plate' + (o.qty > 1 ? 's' : '')) : o.qty + ' plate' + (o.qty > 1 ? 's' : '')) + '</span></div></div>';
     var html = '<div class="o-head"><div class="o-dish"><b>' + o.qty + ' × ' + esc(d.name) + '</b><span>' + esc(s.mess) + ' · ' + dayLabel(o) + ' ' + o.slot + ' · ' + o.time + '</span></div>' + pill(o) + '</div>' + trkFull(o) + banner +
       (act ? '<div class="o-act">' + act + '</div>' : '') + parties + chatBlock(o, role) + '<h4 class="sec">Timeline</h4>' + timeline(o);
@@ -524,7 +523,7 @@
     var st = PS.stats(me.id), dark = document.documentElement.dataset.theme === 'dark';
     return '<div class="cols"><section class="card rise"><div class="p-head">' + avatar(me, 'xl') + '<div><h3>' + esc(me.name) + '</h3><p class="muted">' + esc(me.email) + ' · ID ' + esc(me.roll) + '</p></div></div>' +
       '<div class="kpis mini"><div class="kpi"><span>Saved</span>' + cnt(st.saved, '₹') + '</div><div class="kpi"><span>Earned</span>' + cnt(st.earned, '₹') + '</div><div class="kpi"><span>Rating</span>' + (st.avg ? cnt(st.avg, '', '', 1) : '<b>New</b>') + '</div></div>' +
-      '<form data-f="profile" novalidate><h4 class="sec">Your details</h4>' + fld({ id: 'pName', label: 'Full name', icon: 'user', val: me.name, ac: 'name' }) + fld({ id: 'pUpi', label: 'UPI ID', icon: 'wallet', val: me.upi }) +
+      '<form data-f="profile" novalidate><h4 class="sec">Your details</h4>' + fld({ id: 'pName', label: 'Full name', icon: 'user', val: me.name, ac: 'name' }) +
       '<div class="two"><label class="fld sel" for="pBlock"><span class="fl">Hostel block</span><span class="fw">' + ic('building') + '<select id="pBlock">' + BLOCKS.map(function (b) { return '<option ' + (me.block === b ? 'selected' : '') + '>' + b + '</option>'; }).join('') + '</select></span></label>' +
       '<label class="fld sel" for="pMess"><span class="fl">Mess plan</span><span class="fw">' + ic('pin') + '<select id="pMess"><option value="" ' + (me.messType === 'normal' ? 'selected' : '') + '>' + OTHERS + '</option>' + MESSES.map(function (b) { return '<option value="' + b + '" ' + (me.mess === b ? 'selected' : '') + '>' + b + '</option>'; }).join('') + '</select></span></label></div>' +
       '<button class="btn" type="submit"><span class="lbl">Save changes</span><span class="spin"></span></button></form></section>' +
@@ -611,7 +610,7 @@
     var reps = PS.S.reports.filter(function (r) { return r.aboutId === uid; });
     var html = '<div class="u-head">' + avatar(u, 'xl') + '<div><b>' + esc(u.name) + '</b><span>' + esc(u.email) + '</span><span>ID ' + esc(u.roll) + ' · ' + esc(u.block) + (u.mess ? ' · ' + esc(u.mess) : '') + '</span></div>' + (blk ? '<span class="st-pill st-noshow">Blocked</span>' : '<span class="st-pill st-done">Active</span>') + '</div>' +
       '<div class="kpis mini"><div class="kpi"><span>Earned</span><b>' + money(s.earned) + '</b></div><div class="kpi"><span>Spent</span><b>' + money(s.spent) + '</b></div><div class="kpi"><span>Rating</span><b>' + (s.avg ? s.avg.toFixed(1) : 'New') + '</b></div><div class="kpi"><span>No-shows</span><b>' + s.noshows + '</b></div></div>' +
-      '<dl class="dl"><div><dt>UPI</dt><dd>' + esc(u.upi) + '</dd></div><div><dt>Last device</dt><dd>' + esc(u.dev || 'none') + '</dd></div><div><dt>Joined</dt><dd>' + fmtD(u.joined) + '</dd></div><div><dt>Reports against / by</dt><dd>' + s.reportsAgainst + ' / ' + s.reportsBy + '</dd></div></dl>' +
+      '<dl class="dl"><div><dt>Last device</dt><dd>' + esc(u.dev || 'none') + '</dd></div><div><dt>Joined</dt><dd>' + fmtD(u.joined) + '</dd></div><div><dt>Reports against / by</dt><dd>' + s.reportsAgainst + ' / ' + s.reportsBy + '</dd></div></dl>' +
       (blk && b ? '<div class="ban bad">' + ic('ban') + '<span>Blocked (' + b.kinds.join(' + ') + ') by ' + esc(b.by) + ' on ' + fmtD(b.t) + '. ' + esc(b.reason) + '</span></div>' : '') +
       (u.role === 'admin' ? '' : '<div class="o-act">' + (blk ? '<button class="btn" data-a="a-unblock-u" data-id="' + uid + '">Unblock</button>' : '<button class="btn danger" data-a="a-block" data-id="' + uid + '">Block or ban this person</button>') + '<button class="btn ghost" data-a="a-resetpw" data-id="' + uid + '">' + ic('key') + 'Reset password</button></div>') +
       '<h4 class="sec">Orders (' + orders.length + ')</h4>' + (orders.length ? '<ul class="feed">' + orders.slice(0, 12).map(function (o) { return '<li data-a="a-order" data-id="' + o.id + '"><span><b>#' + o.id + ' ' + (o.sid === uid ? 'sold to ' + esc(PS.user(o.bid).name) : 'bought from ' + esc(PS.user(o.sid).name)) + '</b><small>' + o.qty + ' × ' + esc(PS.dish(o.dish).name) + ' · ' + money(o.amount) + ' · ' + fmtD(o.t) + '</small></span>' + pill(o) + '</li>'; }).join('') + '</ul>' : '<div class="empty-mini">No orders yet.</div>') +
@@ -826,7 +825,7 @@
     'rate-set': function (el) { ui.rate.stars = +el.dataset.v; var n = $('#rNote', ui.rateApi.el), keep = n ? n.value : ''; ui.rateApi.setBody(ui.rateBody()); var m = $('#rNote', ui.rateApi.el); if (m) m.value = keep; },
     tmpl: function (el) {
       var o = PS.S.orders.find(function (x) { return x.id === +el.dataset.id; }), s = PS.user(o.sid), d = PS.dish(o.dish);
-      ui.draft[o.id] = 'Hi! Meet me at the ' + s.mess + ' counter around ' + o.time + '. Pay ' + money(o.amount) + ' to my UPI ' + s.upi + ', then I will scan and hand over your ' + o.qty + ' × ' + d.name + '.';
+      ui.draft[o.id] = 'Hi! Meet me at the ' + s.mess + ' counter around ' + o.time + '. Pay ' + money(o.amount) + ' when we meet, then I will scan and hand over your ' + o.qty + ' × ' + d.name + '.';
       Drawer.refresh(); var f = $('#chatIn'); if (f) { f.focus(); f.setSelectionRange(f.value.length, f.value.length); }
     },
     's-day': function (el) { ui.sell.day = el.dataset.v; render(false); },
@@ -891,7 +890,7 @@
   }
   function saveSu() {
     var su = ui.auth.su, g = function (id) { var e = document.getElementById(id); return e ? e.value : undefined; };
-    ['sName:name', 'sEmail:email', 'sPass:password', 'sUpi:upi', 'sBlock:block', 'sMess:pick'].forEach(function (p) { var kv = p.split(':'), v = g(kv[0]); if (v !== undefined) su[kv[1]] = v; });
+    ['sName:name', 'sEmail:email', 'sPass:password', 'sBlock:block', 'sMess:pick'].forEach(function (p) { var kv = p.split(':'), v = g(kv[0]); if (v !== undefined) su[kv[1]] = v; });
     su.messType = su.pick === 'others' ? 'normal' : 'paid'; su.mess = su.pick && su.pick !== 'others' ? su.pick : '';
   }
 
@@ -952,7 +951,6 @@
     }
     if (kind === 'su2') {
       saveSu(); var s2 = ui.auth.su;
-      if (!/^[\w.\-]{2,}@[a-z]{2,}$/i.test((s2.upi || '').trim())) { setErr('sUpi', 'Enter a valid UPI ID, for example name@bank.'); return; }
       if (!s2.pick) { setErr('sMess', 'Select your mess. Choose Others if you are not in a paid mess.'); return; }
       busy(btn, true); var r = await PS.signup(s2); busy(btn, false);
       if (!r.ok) { Result.show({ type: 'error', title: 'Could not create the account', msg: r.msg, btn: 'Go back' }).then(function () { ui.auth.step = 1; var p = $('#authPanel'); if (p) p.innerHTML = authPanel(); }); return; }
@@ -968,7 +966,7 @@
     }
     if (kind === 'profile') {
       var me = PS.me(), mv = val('pMess'); busy(btn, true);
-      var pr = PS.updateProfile(me.id, { name: val('pName'), upi: val('pUpi'), block: val('pBlock'), messType: mv ? 'paid' : 'normal', mess: mv });
+      var pr = PS.updateProfile(me.id, { name: val('pName'), block: val('pBlock'), messType: mv ? 'paid' : 'normal', mess: mv });
       busy(btn, false); if (!pr.ok) return failMsg(pr, 'Could not save');
       Toast.show({ type: 'success', title: 'Profile saved' });
     }

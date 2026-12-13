@@ -333,7 +333,6 @@
       var r = tx(function () {
         var name = String(f.name || '').trim().replace(/\s+/g, ' '), roll = String(f.roll || '').trim().toUpperCase(), upi = String(f.upi || '').trim().toLowerCase();
         var why = checkName(name) || (roll ? checkRoll(roll) : '') || checkEmail(email, roll, name); if (why) fail(why);
-        if (!/^[\w.\-]{2,}@[a-z]{2,}$/i.test(upi)) fail('Enter a valid UPI ID, for example name@bank.');
         if (String(f.password || '').length < 8 || !/[a-z]/i.test(f.password) || !/\d/.test(f.password)) fail('Password needs 8+ characters with a letter and a number.');
         if (devBanned()) fail('This device has been banned from PlateShare.');
         if (S.blocked.some(function (b) { return b.kinds.indexOf('email') > -1 && b.email === email; })) fail('This email has been blocked by the admin.');
@@ -542,14 +541,13 @@
         var u = actor(uid, null);
         var name = String(f.name || '').trim().replace(/\s+/g, ' '), upi = String(f.upi || '').trim().toLowerCase();
         if (name.length < 2) fail('Enter your full name.');
-        if (!/^[\w.\-]{2,}@[a-z]{2,}$/i.test(upi)) fail('Enter a valid UPI ID, for example name@bank.');
         var paid = f.messType === 'paid';
         if (u.role === 'student') {
           if (paid && MESSLIST.map(function (m) { return m.n; }).indexOf(f.mess) < 0) fail('Pick your paid mess.');
           if (!paid && S.offers.some(function (o) { return o.sid === uid; })) fail('Remove your active listings before switching to a normal mess.');
           u.messType = paid ? 'paid' : 'normal'; u.mess = paid ? f.mess : ''; u.block = f.block || u.block;
         }
-        u.name = name; u.upi = upi;
+        u.name = name;
         return u;
       });
     },
