@@ -207,8 +207,8 @@
   }
   IC.star = '<path d="' + STAR + '"/>';
   function loginForm() {
-    return '<form data-f="login" novalidate><h2>Welcome back</h2><p class="sub">Log in with your email.</p><div id="authErr" class="alert" role="alert" hidden></div>' +
-      fld({ id: 'lEmail', label: 'Email', type: 'email', icon: 'mail', ph: 'you@gmail.com', ac: 'username' }) +
+    return '<form data-f="login" novalidate><h2>Welcome back</h2><p class="sub">Log in with your college email.</p><div id="authErr" class="alert" role="alert" hidden></div>' +
+      fld({ id: 'lEmail', label: 'College email', type: 'email', icon: 'mail', ph: 'yourname2024@' + PS.domain, ac: 'username' }) +
       fld({ id: 'lPass', label: 'Password', type: 'password', icon: 'lock', ph: 'Your password', ac: 'current-password', eye: true }) +
       '<div class="row-end"><button type="button" class="link" data-a="forgot">Forgot password?</button></div>' +
       '<button class="btn lg block" type="submit"><span class="lbl">Log in</span><span class="spin"></span></button></form>';
@@ -223,10 +223,9 @@
     var su = ui.auth.su, st = ui.auth.step;
     var steps = '<div class="wiz"><span class="' + (st >= 1 ? 'on' : '') + '"><i>1</i>Account</span><em class="' + (st >= 2 ? 'on' : '') + '"></em><span class="' + (st >= 2 ? 'on' : '') + '"><i>2</i>Hostel</span></div>';
     if (st === 1) {
-      return '<form data-f="su1" novalidate>' + steps + '<h2>Create your account</h2><p class="sub">Use your own email and the hostel code. It takes a minute.</p>' +
+      return '<form data-f="su1" novalidate>' + steps + '<h2>Create your account</h2><p class="sub">Use your college email. It takes a minute.</p>' +
         fld({ id: 'sName', label: 'Full name', icon: 'user', ph: 'Your full name', ac: 'name', val: su.name }) +
-        fld({ id: 'sEmail', label: 'Your email', type: 'email', icon: 'mail', ph: 'you@gmail.com', ac: 'email', val: su.email, hint: 'Any email you can open. We send one confirmation link there.' }) +
-        fld({ id: 'sCode', label: 'Hostel code', icon: 'key', ph: 'Code from your hostel group', ac: 'off', val: su.code, hint: 'Only hostel students get this code.' }) +
+        fld({ id: 'sEmail', label: 'VIT student email', type: 'email', icon: 'mail', ph: 'yourname2024@' + PS.domain, ac: 'email', val: su.email, hint: 'Your name, then your joining year, at @' + PS.domain }) +
         fld({ id: 'sPass', label: 'Password', type: 'password', icon: 'lock', ph: 'At least 8 characters', ac: 'new-password', eye: true, val: su.password }) +
         '<div class="meter" id="meter"><i></i><i></i><i></i><i></i></div>' +
         '<button class="btn lg block" type="submit"><span class="lbl">Continue</span><span class="spin"></span></button></form>';
@@ -236,10 +235,28 @@
       '<label class="fld sel" for="sBlock"><span class="fl">Hostel block you live in</span><span class="fw">' + ic('building') + '<select id="sBlock">' + BLOCKS.map(function (b) { return '<option ' + (su.block === b ? 'selected' : '') + '>' + b + '</option>'; }).join('') + '</select></span></label>' +
       '<div class="row2"><button class="btn ghost" type="button" data-a="su-back">Back</button><button class="btn lg" type="submit"><span class="lbl">Create account</span><span class="spin"></span></button></div></form>';
   }
+  var GICON = '<svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.5 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.6 5.9c4.4-4.1 7-10.1 7-17.6z"/><path fill="#FBBC05" d="M10.5 28.7c-.5-1.5-.8-3-.8-4.7s.3-3.2.8-4.7l-7.9-6.1C.9 16.4 0 20.1 0 24s.9 7.6 2.6 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.3 0-11.6-4-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>';
+  function googleBox() {
+    return '<h2>Welcome to PlateShare</h2><p class="sub">Sign in with your VIT Google account. Only <b>@' + PS.domain + '</b> accounts can join.</p>' +
+      '<div id="authErr" class="alert" role="alert" hidden></div>' +
+      '<button type="button" class="btn lg block" data-a="g-signin" style="gap:10px;background:#fff;color:#1f1f1f;border:1px solid #dadce0"><span class="lbl" style="display:inline-flex;align-items:center;gap:10px">' + GICON + 'Continue with Google</span><span class="spin"></span></button>' +
+      '<p class="muted small" style="margin-top:12px;text-align:center">We only get your name and email. No password to remember.</p>' +
+      '<div class="row-end" style="justify-content:center;margin-top:8px"><button type="button" class="link" data-a="admin-login">Admin sign-in</button></div>';
+  }
   function authPanel() {
     var a = ui.auth;
-    return '<div class="tabs2" data-tab="' + a.tab + '"><button type="button" data-a="auth-tab" data-v="login" class="' + (a.tab === 'login' ? 'on' : '') + '">Log in</button><button type="button" data-a="auth-tab" data-v="signup" class="' + (a.tab === 'signup' ? 'on' : '') + '">Create account</button><i class="ind"></i></div>' +
-      '<div class="tab-body">' + (a.tab === 'login' ? loginForm() : signupForm()) + '</div>';
+    return '<div class="tab-body">' + (a.admin ? loginForm() + '<div class="row-end" style="justify-content:center;margin-top:8px"><button type="button" class="link" data-a="g-back">Back to Google sign-in</button></div>' : googleBox()) + '</div>';
+  }
+  function hostelFields(su) {
+    return '<label class="fld sel" for="sMess"><span class="fl">Your mess</span><span class="fw">' + ic('pin') + '<select id="sMess"><option value="" disabled ' + (su.pick ? '' : 'selected') + '>Select your mess</option>' + PS.MESSES.map(function (m) { return '<option value="' + m.n + '" ' + (su.pick === m.n ? 'selected' : '') + '>' + m.n + ' (' + m.caterer + ')</option>'; }).join('') + '<option value="others" ' + (su.pick === 'others' ? 'selected' : '') + '>' + OTHERS + '</option></select></span><small class="ferr" id="sMess-e"></small><small class="hint" id="messNote">' + messNote(su.pick) + '</small></label>' +
+      '<label class="fld sel" for="sBlock"><span class="fl">Hostel block you live in</span><span class="fw">' + ic('building') + '<select id="sBlock">' + BLOCKS.map(function (b) { return '<option ' + (su.block === b ? 'selected' : '') + '>' + b + '</option>'; }).join('') + '</select></span></label>';
+  }
+  function vSetup(me) {
+    var su = ui.auth.su;
+    return '<div class="auth"><section class="panel" style="margin:auto"><div class="panel-card"><form data-f="setup" novalidate><h2>One last step</h2><p class="sub">Hi ' + esc(me.name.split(' ')[0]) + '! Tell us where you eat. This decides whether you can sell plates or only buy them.</p>' +
+      hostelFields(su) +
+      '<button class="btn lg block" type="submit"><span class="lbl">Finish</span><span class="spin"></span></button>' +
+      '<div class="row-end" style="justify-content:center;margin-top:8px"><button type="button" class="link" data-a="logout">Log out</button></div></form></div></section></div>';
   }
   function vAuth() {
     return '<div class="auth"><section class="hero"><div class="brand"><span class="logo-mark">' + ic('plate') + '</span><b>Plate<i>Share</i></b></div>' +
@@ -452,7 +469,7 @@
   }
   var itemSeq = 0;
   function p12(s) { var m = /^(\d{1,2}):(\d{2}) (am|pm)$/.exec(String(s)); if (!m) return -1; return ((+m[1] % 12) + (m[3] === 'pm' ? 12 : 0)) * 60 + +m[2]; }
-  function slotOk(slot, s) { var t = p12(s); return slot === 'Lunch' ? t >= 720 && t <= 870 : t >= 1140 && t <= 1260; }
+  function slotOk(slot, s) { if (PS.S && PS.S.settings && PS.S.settings.ignoreHours) return p12(s) >= 0; var t = p12(s); return slot === 'Lunch' ? t >= 720 && t <= 870 : t >= 1140 && t <= 1260; }
   function to24(s) { var t = p12(s); if (t < 0) return ''; return ('0' + Math.floor(t / 60)).slice(-2) + ':' + ('0' + t % 60).slice(-2); }
   document.addEventListener('change', function (e) {
     var t = e.target; if (!t || t.id !== 'sTime' || !t.value) return;
@@ -646,7 +663,8 @@
         return '<div class="mrow"><input data-mi="' + i + '" data-k="name" value="' + esc(d.name) + '" placeholder="Dish name" aria-label="Dish name"><span class="cur">₹</span><input data-mi="' + i + '" data-k="price" type="number" min="20" max="500" value="' + d.price + '" aria-label="Price"><label class="sw"><input type="checkbox" data-mi="' + i + '" data-k="on" ' + (d.on ? 'checked' : '') + '><i></i></label></div>';
       }).join('') + '</div><div class="row2"><button class="btn ghost" data-a="menu-add">' + ic('plus') + 'Add dish</button><button class="btn" data-a="menu-save"><span class="lbl">Save menu</span><span class="spin"></span></button></div></section></div>' +
       '<div class="cols"><section class="card rise" style="--i:2"><form data-f="pw" novalidate><h3>Admin password</h3>' + fld({ id: 'cOld', label: 'Current password', type: 'password', icon: 'lock', ac: 'current-password', eye: true }) + fld({ id: 'cNew', label: 'New password', type: 'password', icon: 'key', ac: 'new-password', eye: true }) + '<div class="meter" id="meter"><i></i><i></i><i></i><i></i></div><button class="btn" type="submit"><span class="lbl">Update password</span><span class="spin"></span></button></form></section>' +
-      '<section class="card rise" style="--i:3"><h3>Maintenance mode</h3><p class="muted">' + (PS.maintenance().on ? '<b>The site is paused.</b> Students see a back-soon screen and cannot order. You can still use everything.' : 'Pause the whole site at any time. Students see a back-soon screen and cannot place or change orders. You keep full access.') + '</p><label class="fld"><span class="fl">Message students see</span><span class="fw"><input id="mMsg" maxlength="160" value="' + esc(PS.maintenance().msg || '') + '" placeholder="Back at 9 pm. Sorry!"></span></label><button class="btn ' + (PS.maintenance().on ? '' : 'danger-ghost') + '" data-a="a-maint" data-v="' + (PS.maintenance().on ? '0' : '1') + '">' + (PS.maintenance().on ? 'Resume the site' : 'Pause the site') + '</button></section></div>';
+      '<section class="card rise" style="--i:3"><h3>Maintenance mode</h3><p class="muted">' + (PS.maintenance().on ? '<b>The site is paused.</b> Students see a back-soon screen and cannot order. You can still use everything.' : 'Pause the whole site at any time. Students see a back-soon screen and cannot place or change orders. You keep full access.') + '</p><label class="fld"><span class="fl">Message students see</span><span class="fw"><input id="mMsg" maxlength="160" value="' + esc(PS.maintenance().msg || '') + '" placeholder="Back at 9 pm. Sorry!"></span></label><button class="btn ' + (PS.maintenance().on ? '' : 'danger-ghost') + '" data-a="a-maint" data-v="' + (PS.maintenance().on ? '0' : '1') + '">' + (PS.maintenance().on ? 'Resume the site' : 'Pause the site') + '</button></section>' +
+      '<section class="card rise" style="--i:4"><h3>Posting hours</h3><p class="muted">' + (PS.S.settings.ignoreHours ? '<b>Test mode is ON.</b> Students can post at any time and offers are not deleted at 2:30 pm / 9:30 pm. Turn it back on before launch.' : 'Plates can be posted 12:00 to 2:30 pm (lunch) and 7:00 to 9:00 pm (dinner). Switch this off only while testing.') + '</p><button class="btn ' + (PS.S.settings.ignoreHours ? '' : 'danger-ghost') + '" data-a="a-hours" data-v="' + (PS.S.settings.ignoreHours ? '0' : '1') + '">' + (PS.S.settings.ignoreHours ? 'Turn posting hours back ON' : 'Switch posting hours OFF (testing)') + '</button></section></div>';
   }
 
   /* ================= render ================= */
@@ -660,6 +678,7 @@
       }
       return;
     }
+    if (me.needsSetup && me.role !== 'admin') { app.innerHTML = vSetup(me); app.className = 'enter'; shown = 'setup'; return; }
     if (me.role !== 'admin' && PS.maintenance().on) { app.innerHTML = vMaint(); app.className = 'enter'; shown = 'maint'; return; }
     if (!validRoute(me)) route = me.role === 'admin' ? 'a-dash' : 'explore';
     var main = $('#main'), sc = main ? main.scrollTop : 0, ae = document.activeElement, fid = ae && app.contains(ae) && ae.id, pos = fid ? ae.selectionStart : 0;
@@ -797,14 +816,24 @@
     theme: function () { var d = document.documentElement.dataset.theme === 'dark' || (!document.documentElement.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches); setTheme(d ? 'light' : 'dark'); },
     'theme-set': function (el) { setTheme(el.dataset.v); },
     'auth-tab': function (el) { ui.auth.tab = el.dataset.v; ui.auth.step = 1; $('#authPanel').innerHTML = authPanel(); },
+    'g-signin': async function (el) {
+      busy(el, true); var r = await PS.googleSignIn();
+      if (!r.ok) { busy(el, false); authAlert(r.msg, 'bad'); }
+    },
+    'admin-login': function () { ui.auth.admin = true; $('#authPanel').innerHTML = authPanel(); },
+    'g-back': function () { ui.auth.admin = false; $('#authPanel').innerHTML = authPanel(); },
     'pw-eye': function (el) { var i = el.parentNode.querySelector('input'), show = i.type === 'password'; i.type = show ? 'text' : 'password'; el.innerHTML = ic(show ? 'eyeoff' : 'eye'); },
     forgot: function () {
       Modal.open({ title: 'Forgot your password?', icon: 'key', cls: 'sm', sub: 'Enter your college email. We will email you a link to choose a new password.',
-        body: '<label class="fld"><span class="fl">Your email</span><span class="fw"><input id="fgEmail" type="email" autocomplete="username" placeholder="you@gmail.com"></span></label>',
+        body: '<label class="fld"><span class="fl">College email</span><span class="fw"><input id="fgEmail" type="email" autocomplete="username" placeholder="yourname2024@' + PS.domain + '"></span></label>',
         actions: [{ label: 'Cancel', cls: 'ghost' }, { label: 'Send reset link', run: async function (m) {
           var r = await PS.forgot(($('#fgEmail', m.el) || {}).value); if (!r.ok) { failMsg(r, 'Could not send'); return false; }
           m.close(); Result.show({ type: 'success', title: 'Check your email', msg: 'If that email has an account, a reset link is on its way. It can take a minute. Check spam too.', btn: 'Done' }); return false;
         } }] });
+    },
+    'a-hours': async function (el) {
+      var off = el.dataset.v === '1'; busy(el, true); var r = await PS.setPostingHours(off); busy(el, false); if (!r.ok) return failMsg(r);
+      Toast.show({ type: off ? 'warn' : 'success', title: off ? 'Posting hours are OFF (test mode)' : 'Posting hours are back ON' });
     },
     'maint-retry': async function (el) { busy(el, true); await PS.refresh(); busy(el, false); render(true); },
     'a-maint': async function (el) {
@@ -896,7 +925,7 @@
   }
   function saveSu() {
     var su = ui.auth.su, g = function (id) { var e = document.getElementById(id); return e ? e.value : undefined; };
-    ['sName:name', 'sCode:code', 'sEmail:email', 'sPass:password', 'sBlock:block', 'sMess:pick'].forEach(function (p) { var kv = p.split(':'), v = g(kv[0]); if (v !== undefined) su[kv[1]] = v; });
+    ['sName:name', 'sEmail:email', 'sPass:password', 'sBlock:block', 'sMess:pick'].forEach(function (p) { var kv = p.split(':'), v = g(kv[0]); if (v !== undefined) su[kv[1]] = v; });
     su.messType = su.pick === 'others' ? 'normal' : 'paid'; su.mess = su.pick && su.pick !== 'others' ? su.pick : '';
   }
 
@@ -952,9 +981,17 @@
       var nm = PS.checkName(su.name), em = PS.checkEmail(su.email, su.roll, su.name);
       chk('sName', nm, !nm);
       chk('sEmail', em, !em);
-      chk('sCode', 'Enter the hostel code.', (su.code || '').trim().length >= 3);
       chk('sPass', 'Use 8+ characters with a letter and a number.', (su.password || '').length >= 8 && /[a-z]/i.test(su.password) && /\d/.test(su.password));
       if (!bad) { ui.auth.step = 2; $('#authPanel').innerHTML = authPanel(); }
+    }
+    if (kind === 'setup') {
+      saveSu(); var s3 = ui.auth.su;
+      if (!s3.pick) { setErr('sMess', 'Select your mess. Choose Others if you are not in a paid mess.'); return; }
+      busy(btn, true); var rs = await PS.completeSetup({ messType: s3.messType, mess: s3.mess, block: s3.block }); busy(btn, false);
+      if (!rs.ok) { Result.show({ type: 'error', title: 'Could not save', msg: rs.msg, btn: 'Close' }); return; }
+      shown = null; route = 'explore'; try { location.hash = 'explore'; } catch (er) {} render(true);
+      Toast.show({ type: 'success', title: 'You are all set', msg: s3.messType === 'paid' ? 'Post your first spare plate from the Sell tab.' : 'Find your first almost-half-price plate in Explore.' });
+      return;
     }
     if (kind === 'su2') {
       saveSu(); var s2 = ui.auth.su;
@@ -1016,6 +1053,7 @@
     var me = PS.me(), h = (location.hash || '').replace('#', '');
     if (me) { route = (me.role === 'admin' ? ADM : STU).indexOf(h) > -1 ? h : (me.role === 'admin' ? 'a-dash' : 'explore'); var ns = PS.notifs(me.id); lastNotif = ns.length ? ns[0].id : 0; }
     render(true);
+    var ae = PS.authError(); if (ae) authAlert(ae, 'bad');
     var boot = $('#boot'); if (boot) { boot.classList.add('out'); setTimeout(function () { if (boot.parentNode) boot.parentNode.removeChild(boot); }, 400); }
   })();
 })();

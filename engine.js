@@ -55,9 +55,12 @@
   };
   var checkEmail = function (raw, roll, name) {
     var e = String(raw || '').trim().toLowerCase();
-    // Any normal email address works (Gmail, Outlook, ...). The confirmation mail goes to that inbox.
-    if (!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/.test(e) || e.length > 120) return 'Enter a valid email address.';
-    if (badWord(e.split('@')[0].replace(/[^a-z]/g, ' '))) return 'Incorrect name in the email address.';
+    if (e.slice(-(DOMAIN.length + 1)) !== '@' + DOMAIN) return 'Use your VIT student email ending in @' + DOMAIN + '.';
+    var m = /^([a-z]+(?:\.[a-z]+)*)(20\d\d)$/.exec(e.slice(0, e.length - DOMAIN.length - 1));
+    if (!m) return 'Your email should look like firstname.lastname2024@' + DOMAIN + ' (name, then joining year).';
+    if (badWord(m[1].replace(/\./g, ' '))) return 'Incorrect name in the email address.';
+    var rr = String(roll || '').trim().toUpperCase();
+    if (/^\d{2}[A-Z]{3}\d{4}$/.test(rr) && m[2] !== '20' + rr.slice(0, 2)) return 'The year in your email (' + m[2] + ') does not match your registration number (' + rr.slice(0, 2) + '...).';
     return '';
   };
   var checkFood = function (raw) {
@@ -111,13 +114,14 @@
   function minsOfDay(t) { return Math.floor(((t + IST) % DAY) / MIN); }
   function sellWindow(t) {
     var m = minsOfDay(t);
+    if (S && S.settings && S.settings.ignoreHours) return { open: true, slot: m < 1020 ? 'Lunch' : 'Dinner', msg: 'Test mode: posting hours are switched off.' };
     if (m >= WIN.lunchOpen && m < WIN.lunchEnd) return { open: true, slot: 'Lunch', msg: 'Lunch plates can be posted until 2:30 pm. Unsold ones disappear at 2:30 pm.' };
     if (m >= WIN.dinnerOpen && m < WIN.dinnerPost) return { open: true, slot: 'Dinner', msg: 'Dinner plates can be posted until 9:00 pm. Unsold ones disappear at 9:30 pm.' };
     if (m < WIN.lunchOpen) return { open: false, slot: '', msg: 'Posting is closed right now. Come back today at 12:00 pm to post lunch plates.' };
     if (m < WIN.dinnerOpen) return { open: false, slot: '', msg: 'Lunch is over. Come back at 7:00 pm to post dinner plates.' };
     return { open: false, slot: '', msg: 'Posting is closed for today. Wait for tomorrow 12:00 pm.' };
   }
-  function offerEnd(o) { return dayStart(o.created) + (o.slot === 'Lunch' ? WIN.lunchEnd : WIN.dinnerEnd) * MIN; }
+  function offerEnd(o) { if (S.settings.ignoreHours) return Infinity; return dayStart(o.created) + (o.slot === 'Lunch' ? WIN.lunchEnd : WIN.dinnerEnd) * MIN; }
   function sweepOffers() {
     var gone = S.offers.filter(function (o) { return now() >= offerEnd(o); });
     if (!gone.length) return;
@@ -190,7 +194,7 @@
       if (u.email !== email) { u.email = email; DIRTY = true; }
       return u;
     }
-    var m = a.meta || {}, name = String(m.name || '').trim().replace(/\s+/g, ' ');
+    var m = a.meta || {}, name = cleanName(m.name || m.full_name || m.display_name || '', email), fromGoogle = !m.messType;
     if (!CTX.isAdmin) {
       var nc = nameCheck(name);
       if (nc.vulgar || badWord(email.split('@')[0].replace(/[^a-z]/g, ' '))) CTX.flag = 'Flagged a signup attempt with an inappropriate name: “' + name.slice(0, 40) + '” (' + email.slice(0, 60) + ')';
@@ -201,7 +205,9 @@
     var paid = m.messType === 'paid';
     if (paid && MESSLIST.map(function (x) { return x.n; }).indexOf(m.mess) < 0) fail('Pick your paid mess.');
     var block = BLOCKS.indexOf(m.block) > -1 ? m.block : 'Mens F Block';
+    var needsSetup = fromGoogle && !CTX.isAdmin; // Google gives name + email; mess and hostel block are asked on first sign-in
     u = { id: a.id, role: CTX.isAdmin ? 'admin' : 'student', name: name.slice(0, 50), email: email, roll: '', block: block, messType: paid ? 'paid' : 'normal', mess: paid ? m.mess : '', status: 'active', joined: now(), devs: CTX.dev ? [CTX.dev] : [], dev: CTX.dev || '' };
+    if (needsSetup) u.needsSetup = true;
     S.users.push(u); DIRTY = true;
     if (!CTX.isAdmin) {
       notify(u.id, 'Welcome to PlateShare, ' + name.split(' ')[0] + '! ' + (paid ? 'Post your spare plates from the Sell tab.' : 'Find a plate in Explore.'), 'success');
@@ -210,9 +216,29 @@
     return u;
   }
 
+  /* Google display names often carry a registration number or odd characters: keep letters only,
+     and fall back to the part of the email before the joining year. */
+  function cleanName(raw, email) {
+    var tc = function (t) { return t.toLowerCase().replace(/(^|[ '-])([a-z])/g, function (x, p, c) { return p + c.toUpperCase(); }); };
+    var n = String(raw || '').replace(/\b\d{2}[A-Za-z]{3}\d{4}\b/g, ' ').replace(/[^A-Za-z .'-]/g, ' ').replace(/\s+/g, ' ').trim();
+    if ((n.match(/[A-Za-z]/g) || []).length < 2 || n.length > 50) {
+      n = String(email || '').split('@')[0].replace(/\d+$/, '').replace(/[^a-z]+/gi, ' ').trim();
+    }
+    n = tc(n).slice(0, 50);
+    return (n.match(/[A-Za-z]/g) || []).length < 2 ? 'Student' : n;
+  }
+
   /* ---------- actions (each receives the acting user first) ---------- */
   var A = {};
   A.view = function () { return null; };
+  A.completeSetup = function (u, f) {
+    actor('student'); f = f || {};
+    var paid = f.messType === 'paid';
+    if (paid && MESSLIST.map(function (x) { return x.n; }).indexOf(f.mess) < 0) fail('Pick your paid mess.');
+    if (BLOCKS.indexOf(f.block) < 0) fail('Pick your hostel block.');
+    u.messType = paid ? 'paid' : 'normal'; u.mess = paid ? f.mess : ''; u.block = f.block; delete u.needsSetup; DIRTY = true;
+    return u;
+  };
   A.postOffer = function (u, f) {
     actor('student');
     if (u.messType !== 'paid') fail('Only paid-mess students can sell plates.');
@@ -429,6 +455,10 @@
     });
     if (!clean.some(function (r) { return r.on; })) fail('Keep at least one dish switched on.');
     S.menu = clean; audit(a.name, 'Updated the menu');
+  };
+  A.setPostingHours = function (a, ignore) {
+    actor('admin'); S.settings.ignoreHours = !!ignore;
+    audit(a.name, ignore ? 'Switched posting hours OFF (test mode)' : 'Switched posting hours back ON');
   };
   A.setMaintenance = function (a, on, msg) {
     actor('admin');
