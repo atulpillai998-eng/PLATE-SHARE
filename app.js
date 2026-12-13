@@ -206,13 +206,6 @@
       '<span class="fchip c1"><s>₹110</s> <b>₹55</b></span><span class="fchip c2">' + ic('check') + ' Order placed</span><span class="fchip c3">' + ic('star') + '</span></div>';
   }
   IC.star = '<path d="' + STAR + '"/>';
-  function demoBox() {
-    return '<div class="demo"><div class="demo-h"><span>' + ic('bolt') + 'Quick demo access</span></div><div class="demo-b">' +
-      '<button type="button" class="demo-btn" data-a="demo" data-e="admin@college.edu" data-p="Admin@123"><span class="d-ic admin">' + ic('shield') + '</span><span><b>Admin console</b><small>admin@college.edu</small></span></button>' +
-      '<button type="button" class="demo-btn" data-a="demo" data-e="arjun.k@college.edu" data-p="Student@123"><span class="d-ic sell">' + ic('coins') + '</span><span><b>Seller</b><small>Arjun K. · Mens J Block Paid Mess</small></span></button>' +
-      '<button type="button" class="demo-btn" data-a="demo" data-e="priya.s@college.edu" data-p="Student@123"><span class="d-ic buy">' + ic('bag') + '</span><span><b>Receiver</b><small>Priya S. · normal mess</small></span></button></div>' +
-      '<p class="demo-n">Admin password is <code>Admin@123</code>. Change it in Settings after you log in. Tip: open this page in two tabs and log in as different people to watch changes appear live.</p></div>';
-  }
   function loginForm() {
     return '<form data-f="login" novalidate><h2>Welcome back</h2><p class="sub">Log in with your college email.</p><div id="authErr" class="alert" role="alert" hidden></div>' +
       fld({ id: 'lEmail', label: 'College email', type: 'email', icon: 'mail', ph: 'yourname2024@' + PS.domain, ac: 'username' }) +
@@ -248,13 +241,15 @@
       '<div class="tab-body">' + (a.tab === 'login' ? loginForm() : signupForm()) + '</div>';
   }
   function vAuth() {
-    var P = PS.platform();
     return '<div class="auth"><section class="hero"><div class="brand"><span class="logo-mark">' + ic('plate') + '</span><b>Plate<i>Share</i></b></div>' +
       '<div class="hero-body"><span class="eyebrow">Mess credits marketplace</span><h1>Spare credits in. <em>Hot plates</em> out.</h1>' +
       '<p class="lead">Paid-mess students sell the credits they will not use. Everyone else eats the same biryani for almost half the price.</p>' + heroArt() +
-      '<div class="hero-stats"><div>' + cnt(P.plates, '', '') + '<span>plates shared</span></div><div>' + cnt(P.saved, '₹', '') + '<span>saved by students</span></div><div>' + cnt(P.students, '', '') + '<span>students on board</span></div></div></div>' +
+      '<div class="hero-stats"><div><b>30%+</b><span>off every plate</span></div><div><b>Free</b><span>to join and use</span></div><div><b>24h</b><span>then chats auto-delete</span></div></div></div>' +
       '<ol class="hero-steps"><li><b>1</b><span>Sellers post a spare plate</span></li><li><b>2</b><span>Chat, confirm, collect</span></li><li><b>3</b><span>Rate and get paid</span></li></ol></section>' +
-      '<section class="panel"><div class="panel-card" id="authPanel">' + authPanel() + '</div><p class="foot">PlateShare is a student-run marketplace. Payments go straight between students.</p></section></div>';
+      '<section class="panel"><div class="panel-card" id="authPanel">' + authPanel() + '</div><p class="foot">PlateShare is a student-run marketplace. Payments go straight between students.</p>' + (PS.maintenance().on ? '<p class="foot" style="color:#d9534f"><b>Paused for maintenance.</b> ' + esc(PS.maintenance().msg || 'Students can log in again soon.') + '</p>' : '') + '</section></div>';
+  }
+  function vMaint() {
+    return '<div class="auth"><section class="panel" style="margin:auto"><div class="panel-card" style="text-align:center"><span class="logo-mark" style="margin:0 auto 12px">' + ic('plate') + '</span><h2>We will be right back</h2><p class="sub">' + esc(PS.maintenance().msg || 'PlateShare is paused for maintenance. Please check again soon.') + '</p><button class="btn lg block" data-a="maint-retry"><span class="lbl">Check again</span><span class="spin"></span></button><button class="btn ghost block" style="margin-top:10px" data-a="logout">Log out</button></div></section></div>';
   }
   function setErr(id, msg) { var l = $('#' + id); if (!l) return; var f = l.closest('.fld'); $('#' + id + '-e').textContent = msg || ''; f.classList.toggle('bad', !!msg); if (msg) { f.classList.remove('shake'); void f.offsetWidth; f.classList.add('shake'); } }
   function authAlert(msg, kind) {
@@ -276,7 +271,7 @@
     var r = await PS.login(email, pass, opts); busy(btn, false);
     if (!r.ok) {
       if (r.kind === 'blocked') { authAlert(''); Result.show({ type: 'error', title: 'Account blocked', msg: r.msg + ' Contact the PlateShare admin if you think this is a mistake.', btn: 'Close' }); }
-      else authAlert(r.msg, 'bad');
+      else authAlert(r.msg, r.kind === 'unverified' ? 'info' : 'bad');
       return;
     }
     authAlert(''); afterLogin(r.data, false);
@@ -298,7 +293,7 @@
     return '<div class="shell ' + (me.role === 'admin' ? 'is-admin' : '') + '"><aside class="side"><div class="brand sm"><span class="logo-mark">' + ic('plate') + '</span><b>Plate<i>Share</i></b>' + (me.role === 'admin' ? '<span class="role-tag">Admin</span>' : '') + '</div>' +
       '<nav class="nav" aria-label="Main">' + nav.items + '</nav><div class="side-b"><button class="who" data-a="go" data-v="' + (me.role === 'admin' ? 'a-settings' : 'profile') + '">' + avatar(me) + '<span><b>' + esc(me.name) + '</b><small>' + (me.role === 'admin' ? 'Administrator' : me.messType === 'paid' ? me.mess + ' · seller' : OTHERS) + '</small></span></button>' +
       '<button class="nv out" data-a="logout">' + ic('logout') + '<span>Log out</span></button></div></aside>' +
-      '<div class="mw"><header class="top"><div class="top-t"><h1>' + T[0] + '</h1><p>' + T[1] + '</p></div><div class="top-r"><span class="live" title="Changes show up instantly in every open tab on this device.' + (PS.persistent ? '' : ' Storage is off in this viewer, so data resets on reload.') + '"><i></i>' + (PS.persistent ? 'Live' : 'Preview') + '</span>' +
+      '<div class="mw"><header class="top"><div class="top-t"><h1>' + T[0] + '</h1><p>' + T[1] + '</p></div><div class="top-r"><span class="live" title="Live: changes from other students show up here within seconds."><i></i>' + (PS.persistent ? 'Live' : 'Preview') + '</span>' +
       '<button class="icon-btn" data-a="theme" aria-label="Switch theme">' + ic(dark ? 'sun' : 'moon') + '</button>' +
       (me.role === 'admin' ? '' : '<button class="icon-btn bell" data-a="go" data-v="alerts" aria-label="Alerts">' + ic('bell') + (unread ? '<em class="dotb">' + unread + '</em>' : '') + '</button>') +
       '<button class="icon-btn out-m" data-a="logout" aria-label="Log out">' + ic('logout') + '</button></div></header><main class="main" id="main">' + view + '</main></div>' +
@@ -521,7 +516,7 @@
   /* ----- profile ----- */
   function vProfile(me) {
     var st = PS.stats(me.id), dark = document.documentElement.dataset.theme === 'dark';
-    return '<div class="cols"><section class="card rise"><div class="p-head">' + avatar(me, 'xl') + '<div><h3>' + esc(me.name) + '</h3><p class="muted">' + esc(me.email) + ' · ID ' + esc(me.roll) + '</p></div></div>' +
+    return '<div class="cols"><section class="card rise"><div class="p-head">' + avatar(me, 'xl') + '<div><h3>' + esc(me.name) + '</h3><p class="muted">' + esc(me.email) + (me.roll ? ' · ID ' + esc(me.roll) : '') + '</p></div></div>' +
       '<div class="kpis mini"><div class="kpi"><span>Saved</span>' + cnt(st.saved, '₹') + '</div><div class="kpi"><span>Earned</span>' + cnt(st.earned, '₹') + '</div><div class="kpi"><span>Rating</span>' + (st.avg ? cnt(st.avg, '', '', 1) : '<b>New</b>') + '</div></div>' +
       '<form data-f="profile" novalidate><h4 class="sec">Your details</h4>' + fld({ id: 'pName', label: 'Full name', icon: 'user', val: me.name, ac: 'name' }) +
       '<div class="two"><label class="fld sel" for="pBlock"><span class="fl">Hostel block</span><span class="fw">' + ic('building') + '<select id="pBlock">' + BLOCKS.map(function (b) { return '<option ' + (me.block === b ? 'selected' : '') + '>' + b + '</option>'; }).join('') + '</select></span></label>' +
@@ -608,7 +603,7 @@
     var s = PS.stats(uid), blk = PS.isBlocked(u), b = PS.S.blocked.find(function (x) { return x.uid === uid; });
     var orders = s.buying.concat(s.selling).sort(function (a, b) { return b.t - a.t; });
     var reps = PS.S.reports.filter(function (r) { return r.aboutId === uid; });
-    var html = '<div class="u-head">' + avatar(u, 'xl') + '<div><b>' + esc(u.name) + '</b><span>' + esc(u.email) + '</span><span>ID ' + esc(u.roll) + ' · ' + esc(u.block) + (u.mess ? ' · ' + esc(u.mess) : '') + '</span></div>' + (blk ? '<span class="st-pill st-noshow">Blocked</span>' : '<span class="st-pill st-done">Active</span>') + '</div>' +
+    var html = '<div class="u-head">' + avatar(u, 'xl') + '<div><b>' + esc(u.name) + '</b><span>' + esc(u.email) + '</span><span>' + (u.roll ? 'ID ' + esc(u.roll) + ' · ' : '') + esc(u.block) + (u.mess ? ' · ' + esc(u.mess) : '') + '</span></div>' + (blk ? '<span class="st-pill st-noshow">Blocked</span>' : '<span class="st-pill st-done">Active</span>') + '</div>' +
       '<div class="kpis mini"><div class="kpi"><span>Earned</span><b>' + money(s.earned) + '</b></div><div class="kpi"><span>Spent</span><b>' + money(s.spent) + '</b></div><div class="kpi"><span>Rating</span><b>' + (s.avg ? s.avg.toFixed(1) : 'New') + '</b></div><div class="kpi"><span>No-shows</span><b>' + s.noshows + '</b></div></div>' +
       '<dl class="dl"><div><dt>Last device</dt><dd>' + esc(u.dev || 'none') + '</dd></div><div><dt>Joined</dt><dd>' + fmtD(u.joined) + '</dd></div><div><dt>Reports against / by</dt><dd>' + s.reportsAgainst + ' / ' + s.reportsBy + '</dd></div></dl>' +
       (blk && b ? '<div class="ban bad">' + ic('ban') + '<span>Blocked (' + b.kinds.join(' + ') + ') by ' + esc(b.by) + ' on ' + fmtD(b.t) + '. ' + esc(b.reason) + '</span></div>' : '') +
@@ -650,7 +645,7 @@
         return '<div class="mrow"><input data-mi="' + i + '" data-k="name" value="' + esc(d.name) + '" placeholder="Dish name" aria-label="Dish name"><span class="cur">₹</span><input data-mi="' + i + '" data-k="price" type="number" min="20" max="500" value="' + d.price + '" aria-label="Price"><label class="sw"><input type="checkbox" data-mi="' + i + '" data-k="on" ' + (d.on ? 'checked' : '') + '><i></i></label></div>';
       }).join('') + '</div><div class="row2"><button class="btn ghost" data-a="menu-add">' + ic('plus') + 'Add dish</button><button class="btn" data-a="menu-save"><span class="lbl">Save menu</span><span class="spin"></span></button></div></section></div>' +
       '<div class="cols"><section class="card rise" style="--i:2"><form data-f="pw" novalidate><h3>Admin password</h3>' + fld({ id: 'cOld', label: 'Current password', type: 'password', icon: 'lock', ac: 'current-password', eye: true }) + fld({ id: 'cNew', label: 'New password', type: 'password', icon: 'key', ac: 'new-password', eye: true }) + '<div class="meter" id="meter"><i></i><i></i><i></i><i></i></div><button class="btn" type="submit"><span class="lbl">Update password</span><span class="spin"></span></button></form></section>' +
-      '<section class="card rise" style="--i:3"><h3>Demo tools</h3><p class="muted">For trying the platform out. The clock is currently ' + (PS.S.skew ? Math.round(PS.S.skew / 864e5) + ' day(s) ahead' : 'on real time') + '.</p><div class="stack-b"><button class="btn ghost" data-a="skip24">' + ic('clock') + 'Move the clock forward 24 hours</button><button class="btn danger-ghost" data-a="reset-demo">' + ic('refresh') + 'Reset all demo data</button></div><p class="muted small">Moving the clock deletes chats that are older than the retention time, so you can see that rule work.</p></section></div>';
+      '<section class="card rise" style="--i:3"><h3>Maintenance mode</h3><p class="muted">' + (PS.maintenance().on ? '<b>The site is paused.</b> Students see a back-soon screen and cannot order. You can still use everything.' : 'Pause the whole site at any time. Students see a back-soon screen and cannot place or change orders. You keep full access.') + '</p><label class="fld"><span class="fl">Message students see</span><span class="fw"><input id="mMsg" maxlength="160" value="' + esc(PS.maintenance().msg || '') + '" placeholder="Back at 9 pm. Sorry!"></span></label><button class="btn ' + (PS.maintenance().on ? '' : 'danger-ghost') + '" data-a="a-maint" data-v="' + (PS.maintenance().on ? '0' : '1') + '">' + (PS.maintenance().on ? 'Resume the site' : 'Pause the site') + '</button></section></div>';
   }
 
   /* ================= render ================= */
@@ -664,6 +659,7 @@
       }
       return;
     }
+    if (me.role !== 'admin' && PS.maintenance().on) { app.innerHTML = vMaint(); app.className = 'enter'; shown = 'maint'; return; }
     if (!validRoute(me)) route = me.role === 'admin' ? 'a-dash' : 'explore';
     var main = $('#main'), sc = main ? main.scrollTop : 0, ae = document.activeElement, fid = ae && app.contains(ae) && ae.id, pos = fid ? ae.selectionStart : 0;
     var firstOfUser = shown !== me.id; if (firstOfUser) enter = true;
@@ -712,7 +708,7 @@
     var api = Modal.open({
       title: 'Get a plate', icon: 'bag', body: body(), cls: 'req',
       actions: [{ label: 'Cancel', cls: 'ghost' }, { label: 'Reserve plate', run: async function (m) {
-        var me = PS.me(), q = ui.req, r = PS.request(me.id, q.oid, q.dish, q.qty);
+        var me = PS.me(), q = ui.req, r = await PS.request(me.id, q.oid, q.dish, q.qty);
         if (!r.ok) { m.close(); failMsg(r, 'Could not reserve the plate'); return false; }
         m.close();
         var go2 = await Result.show({ type: 'success', title: 'Plate reserved!', msg: 'Your request is with the seller. You will be notified the moment they accept.', btn: 'Track my order', secondary: 'Keep browsing' });
@@ -730,7 +726,7 @@
     ui.rateApi = Modal.open({
       title: 'How was the plate?', sub: 'Your rating helps other students choose sellers.', icon: 'star', body: body(), cls: 'sm',
       actions: [{ label: 'Back', cls: 'ghost' }, { label: 'Submit and finish', run: async function (m) {
-        var me = PS.me(), note = ($('#rNote', m.el) || {}).value, r = PS.complete(me.id, id, { stars: ui.rate.stars, note: note });
+        var me = PS.me(), note = ($('#rNote', m.el) || {}).value, r = await PS.complete(me.id, id, { stars: ui.rate.stars, note: note });
         if (!r.ok) { m.close(); failMsg(r); return false; }
         m.close(); await Result.show({ type: 'success', title: 'Order complete', msg: 'Thanks for rating! The seller has been paid and notified.', btn: 'Done' }); return false;
       } }]
@@ -743,8 +739,8 @@
     var body = function () { return '<div class="optl">' + reasons.map(function (r) { return '<button type="button" class="opt col ' + (ui.dec.reason === r[0] ? 'on' : '') + '" data-a="dec-set" data-v="' + esc(r[0]) + '"><b>' + r[0] + '</b><small>' + r[1] + '</small></button>'; }).join('') + '</div><p class="muted small">The buyer is told right away and the reserved plates go back on offer.</p>'; };
     ui.decApi = Modal.open({
       title: 'Cannot fulfil this order', icon: 'alert', tone: 'warn', body: body(), cls: 'sm',
-      actions: [{ label: 'Back', cls: 'ghost' }, { label: 'Tell the buyer', cls: 'danger', run: function (m) {
-        var r = PS.cancel(PS.me().id, id, ui.dec.reason);
+      actions: [{ label: 'Back', cls: 'ghost' }, { label: 'Tell the buyer', cls: 'danger', run: async function (m) {
+        var r = await PS.cancel(PS.me().id, id, ui.dec.reason);
         if (!r.ok) { failMsg(r); return; }
         Toast.show({ type: 'warn', title: 'Buyer notified', msg: ui.dec.reason === 'Item finished' ? 'That dish was removed from your listing.' : 'The order was cancelled.' });
       } }]
@@ -757,8 +753,8 @@
     var body = function () { return '<div class="optl">' + reasons.map(function (r) { return '<button type="button" class="opt ' + (ui.rep.reason === r ? 'on' : '') + '" data-a="rep-set" data-v="' + esc(r) + '">' + r + '</button>'; }).join('') + '</div><label class="fld"><span class="fl">What happened? (optional)</span><span class="fw"><input id="repNote" maxlength="200" placeholder="A short note for the admin"></span></label><p class="muted small">The admin sees the order timeline and this chat. The chat is kept as evidence.</p>'; };
     ui.repApi = Modal.open({
       title: 'Report the seller', icon: 'flag', tone: 'bad', body: body(), cls: 'sm',
-      actions: [{ label: 'Cancel', cls: 'ghost' }, { label: 'Send report', cls: 'danger', run: function (m) {
-        var note = ($('#repNote', m.el) || {}).value, r = PS.report(PS.me().id, id, ui.rep.reason, note);
+      actions: [{ label: 'Cancel', cls: 'ghost' }, { label: 'Send report', cls: 'danger', run: async function (m) {
+        var note = ($('#repNote', m.el) || {}).value, r = await PS.report(PS.me().id, id, ui.rep.reason, note);
         if (!r.ok) { failMsg(r); return; }
         Result.show({ type: 'success', title: 'Report sent', msg: 'The admin has the full timeline and chat. You will get a notice when it is reviewed.', btn: 'Close' });
       } }]
@@ -770,8 +766,8 @@
     Modal.open({
       title: meta[0], sub: meta[1], icon: meta[2], tone: meta[3], cls: 'sm',
       body: '<label class="fld"><span class="fl">' + (action === 'warn' ? 'Message to the person' : 'Note for the audit log') + '</span><span class="fw"><input id="resNote" maxlength="240" placeholder="' + (action === 'warn' ? 'Please deliver plates you have agreed to' : 'Reason') + '"></span></label>',
-      actions: [{ label: 'Cancel', cls: 'ghost' }, { label: meta[0], cls: meta[3] === 'bad' ? 'danger' : '', run: function (m) {
-        var r = PS.resolveReport(PS.me().id, rid, action, ($('#resNote', m.el) || {}).value);
+      actions: [{ label: 'Cancel', cls: 'ghost' }, { label: meta[0], cls: meta[3] === 'bad' ? 'danger' : '', run: async function (m) {
+        var r = await PS.resolveReport(PS.me().id, rid, action, ($('#resNote', m.el) || {}).value);
         if (!r.ok) { failMsg(r); return; }
         if (meta[3] === 'bad') Result.show({ type: 'success', title: 'Action taken', msg: 'The person was blocked and their open orders were cancelled.', btn: 'Done' });
         else Toast.show({ type: 'success', title: action === 'warn' ? 'Warning sent' : 'Report dismissed' });
@@ -782,8 +778,8 @@
     var u = PS.user(uid); ui.blk = { kinds: 'both' };
     var body = function () { return '<div class="optl">' + [['email', 'Block email', 'They cannot log in with this account.'], ['device', 'Ban device', 'They cannot log in or sign up from ' + esc(u.dev || 'their device') + '.'], ['both', 'Block email and ban device', 'The strongest option.']].map(function (k) { return '<button type="button" class="opt col ' + (ui.blk.kinds === k[0] ? 'on' : '') + '" data-a="blk-set" data-v="' + k[0] + '"><b>' + k[1] + '</b><small>' + k[2] + '</small></button>'; }).join('') + '</div><label class="fld"><span class="fl">Reason</span><span class="fw"><input id="blkWhy" maxlength="240" placeholder="Why are you blocking them?"></span></label>'; };
     ui.blkApi = Modal.open({
-      title: 'Block ' + u.name, icon: 'ban', tone: 'bad', body: body(), cls: 'sm', actions: [{ label: 'Cancel', cls: 'ghost' }, { label: 'Block', cls: 'danger', run: function (m) {
-        var why = ($('#blkWhy', m.el) || {}).value, r = PS.blockUser(PS.me().id, uid, ui.blk.kinds === 'both' ? ['email', 'device'] : [ui.blk.kinds], why || 'Blocked by admin');
+      title: 'Block ' + u.name, icon: 'ban', tone: 'bad', body: body(), cls: 'sm', actions: [{ label: 'Cancel', cls: 'ghost' }, { label: 'Block', cls: 'danger', run: async function (m) {
+        var why = ($('#blkWhy', m.el) || {}).value, r = await PS.blockUser(PS.me().id, uid, ui.blk.kinds === 'both' ? ['email', 'device'] : [ui.blk.kinds], why || 'Blocked by admin');
         if (!r.ok) { failMsg(r); return; }
         Result.show({ type: 'success', title: u.name + ' is blocked', msg: 'Their listings were removed and open orders cancelled.', btn: 'Done' });
       } }]
@@ -801,7 +797,21 @@
     'theme-set': function (el) { setTheme(el.dataset.v); },
     'auth-tab': function (el) { ui.auth.tab = el.dataset.v; ui.auth.step = 1; $('#authPanel').innerHTML = authPanel(); },
     'pw-eye': function (el) { var i = el.parentNode.querySelector('input'), show = i.type === 'password'; i.type = show ? 'text' : 'password'; el.innerHTML = ic(show ? 'eyeoff' : 'eye'); },
-    forgot: function () { Modal.open({ title: 'Forgot your password?', icon: 'key', cls: 'sm', sub: 'Ask the PlateShare admin to reset it. They will give you a temporary password that you can change after logging in.', actions: [{ label: 'Got it' }] }); },
+    forgot: function () {
+      Modal.open({ title: 'Forgot your password?', icon: 'key', cls: 'sm', sub: 'Enter your college email. We will email you a link to choose a new password.',
+        body: '<label class="fld"><span class="fl">College email</span><span class="fw"><input id="fgEmail" type="email" autocomplete="username" placeholder="yourname2024@' + PS.domain + '"></span></label>',
+        actions: [{ label: 'Cancel', cls: 'ghost' }, { label: 'Send reset link', run: async function (m) {
+          var r = await PS.forgot(($('#fgEmail', m.el) || {}).value); if (!r.ok) { failMsg(r, 'Could not send'); return false; }
+          m.close(); Result.show({ type: 'success', title: 'Check your email', msg: 'If that email has an account, a reset link is on its way. It can take a minute. Check spam too.', btn: 'Done' }); return false;
+        } }] });
+    },
+    'maint-retry': async function (el) { busy(el, true); await PS.refresh(); busy(el, false); render(true); },
+    'a-maint': async function (el) {
+      var on = el.dataset.v === '1', msg = ($('#mMsg') || {}).value || '';
+      if (on) { var ok = await Modal.confirm({ title: 'Pause the site?', msg: 'Students will see a back-soon screen and cannot place or change orders until you resume. You keep full access.', label: 'Pause the site', danger: true, icon: 'alert' }); if (!ok) return; }
+      busy(el, true); var r = await PS.setMaintenance(on, msg); busy(el, false); if (!r.ok) return failMsg(r);
+      Toast.show({ type: on ? 'warn' : 'success', title: on ? 'Site paused' : 'Site is live again' });
+    },
     demo: function (el) { doLogin(el.dataset.e, el.dataset.p, { demo: true }, el); },
     'su-back': function () { saveSu(); ui.auth.step = 1; $('#authPanel').innerHTML = authPanel(); },
     reserve: function (el) { reqModal(+el.dataset.id); },
@@ -813,12 +823,12 @@
     'ord-who': function (el) { ui.ord.who = el.dataset.v; render(false); },
     'open-order': function (el) { openOrder(+el.dataset.id); },
     'a-order': function (el) { openOrder(+el.dataset.id); },
-    'o-accept': function (el) { var r = PS.accept(PS.me().id, +el.dataset.id); if (!r.ok) return failMsg(r); Toast.show({ type: 'success', title: 'Accepted', msg: 'The chat is open. Send your meeting and payment details.' }); },
+    'o-accept': async function (el) { var r = await PS.accept(PS.me().id, +el.dataset.id); if (!r.ok) return failMsg(r); Toast.show({ type: 'success', title: 'Accepted', msg: 'The chat is open. Send your meeting and payment details.' }); },
     'o-decline': function (el) { declineModal(+el.dataset.id); },
-    'o-confirm': function (el) { var r = PS.confirm(PS.me().id, +el.dataset.id); if (!r.ok) return failMsg(r); if (r.data === 'placed') Result.show({ type: 'success', title: 'Order placed!', msg: 'Both of you confirmed. Meet at the counter and complete the handover.', btn: 'Great' }); else Toast.show({ type: 'success', title: 'You confirmed', msg: 'Waiting for the other person.' }); },
-    'o-cancel': async function (el) { var ok = await Modal.confirm({ title: 'Cancel this request?', msg: 'The plate goes back on offer. You have not been charged.', label: 'Cancel request', danger: true }); if (!ok) return; var r = PS.cancel(PS.me().id, +el.dataset.id, 'Cancelled by buyer'); if (!r.ok) return failMsg(r); Toast.show({ type: 'info', title: 'Request cancelled' }); },
+    'o-confirm': async function (el) { var r = await PS.confirm(PS.me().id, +el.dataset.id); if (!r.ok) return failMsg(r); if (r.data === 'placed') Result.show({ type: 'success', title: 'Order placed!', msg: 'Both of you confirmed. Meet at the counter and complete the handover.', btn: 'Great' }); else Toast.show({ type: 'success', title: 'You confirmed', msg: 'Waiting for the other person.' }); },
+    'o-cancel': async function (el) { var ok = await Modal.confirm({ title: 'Cancel this request?', msg: 'The plate goes back on offer. You have not been charged.', label: 'Cancel request', danger: true }); if (!ok) return; var r = await PS.cancel(PS.me().id, +el.dataset.id, 'Cancelled by buyer'); if (!r.ok) return failMsg(r); Toast.show({ type: 'info', title: 'Request cancelled' }); },
     'o-got': function (el) { ratingModal(+el.dataset.id); },
-    'o-noshow': async function (el) { var ok = await Modal.confirm({ title: 'Report a no-show?', msg: 'The admin will be told and the buyer gets a strike. Only do this if they really did not arrive.', label: 'Report no-show', danger: true, icon: 'flag' }); if (!ok) return; var r = PS.noShow(PS.me().id, +el.dataset.id); if (!r.ok) return failMsg(r); Toast.show({ type: 'warn', title: 'No-show reported', msg: 'The admin can see the evidence.' }); },
+    'o-noshow': async function (el) { var ok = await Modal.confirm({ title: 'Report a no-show?', msg: 'The admin will be told and the buyer gets a strike. Only do this if they really did not arrive.', label: 'Report no-show', danger: true, icon: 'flag' }); if (!ok) return; var r = await PS.noShow(PS.me().id, +el.dataset.id); if (!r.ok) return failMsg(r); Toast.show({ type: 'warn', title: 'No-show reported', msg: 'The admin can see the evidence.' }); },
     'o-report': function (el) { reportModal(+el.dataset.id); },
     'dec-set': function (el) { ui.dec.reason = el.dataset.v; ui.decApi.setBody(ui.decBody()); },
     'rep-set': function (el) { var n = $('#repNote', ui.repApi.el); var keep = n ? n.value : ''; ui.rep.reason = el.dataset.v; ui.repApi.setBody(ui.repBody()); var m = $('#repNote', ui.repApi.el); if (m) m.value = keep; },
@@ -843,13 +853,13 @@
       render(false);
     },
     'post-offer': async function (el) {
-      busy(el, true); var r = PS.postOffer(PS.me().id, ui.sell); busy(el, false);
+      busy(el, true); var r = await PS.postOffer(PS.me().id, ui.sell); busy(el, false);
       if (!r.ok) return failMsg(r, 'Could not post the offer');
       ui.sell.items = [];
       await Result.show({ type: 'success', title: 'Your plate is live', msg: 'Students can see it on Explore now. You will be notified when someone requests it.', btn: 'Nice' });
     },
-    'fin-dish': async function (el) { var d = PS.dish(el.dataset.v); var ok = await Modal.confirm({ title: 'Mark ' + d.name + ' as finished?', msg: 'It is removed from this listing and any open requests for it are cancelled.', label: 'Mark finished', danger: true }); if (!ok) return; var r = PS.markFinished(PS.me().id, +el.dataset.id, el.dataset.v); if (!r.ok) return failMsg(r); Toast.show({ type: 'warn', title: d.name + ' marked finished' }); },
-    'rm-offer': async function (el) { var ok = await Modal.confirm({ title: 'Remove this listing?', msg: 'Open requests for it are cancelled and buyers are told.', label: 'Remove', danger: true }); if (!ok) return; var r = PS.removeOffer(PS.me().id, +el.dataset.id); if (!r.ok) return failMsg(r); Toast.show({ type: 'info', title: 'Listing removed' }); },
+    'fin-dish': async function (el) { var d = PS.dish(el.dataset.v); var ok = await Modal.confirm({ title: 'Mark ' + d.name + ' as finished?', msg: 'It is removed from this listing and any open requests for it are cancelled.', label: 'Mark finished', danger: true }); if (!ok) return; var r = await PS.markFinished(PS.me().id, +el.dataset.id, el.dataset.v); if (!r.ok) return failMsg(r); Toast.show({ type: 'warn', title: d.name + ' marked finished' }); },
+    'rm-offer': async function (el) { var ok = await Modal.confirm({ title: 'Remove this listing?', msg: 'Open requests for it are cancelled and buyers are told.', label: 'Remove', danger: true }); if (!ok) return; var r = await PS.removeOffer(PS.me().id, +el.dataset.id); if (!r.ok) return failMsg(r); Toast.show({ type: 'info', title: 'Listing removed' }); },
     'read-all': function () { PS.readAll(PS.me().id); },
     'open-alert': function (el) { var me = PS.me(); PS.readOne(me.id, +el.dataset.id); var oid = +el.dataset.o; if (oid && PS.S.orders.some(function (o) { return o.id === oid && (o.sid === me.id || o.bid === me.id); })) openOrder(oid); },
     'ao-st': function (el) { ui.ao.st = el.dataset.v; render(false); },
@@ -858,13 +868,13 @@
     'a-user': function (el) { var id = el.dataset.id; Drawer.open({ render: function () { return PS.me() ? userDrawer(id) : null; } }); },
     'a-cancel': function (el) {
       var id = +el.dataset.id;
-      Modal.open({ title: 'Cancel this order', sub: 'Both people are notified and the held plates return to the listing.', icon: 'alert', tone: 'bad', cls: 'sm', body: '<label class="fld"><span class="fl">Reason</span><span class="fw"><input id="acWhy" maxlength="80" placeholder="Reason shown to both people"></span></label>', actions: [{ label: 'Back', cls: 'ghost' }, { label: 'Cancel order', cls: 'danger', run: function (m) { var r = PS.adminCancel(PS.me().id, id, ($('#acWhy', m.el) || {}).value); if (!r.ok) { failMsg(r); return; } Toast.show({ type: 'success', title: 'Order cancelled' }); } }] });
+      Modal.open({ title: 'Cancel this order', sub: 'Both people are notified and the held plates return to the listing.', icon: 'alert', tone: 'bad', cls: 'sm', body: '<label class="fld"><span class="fl">Reason</span><span class="fw"><input id="acWhy" maxlength="80" placeholder="Reason shown to both people"></span></label>', actions: [{ label: 'Back', cls: 'ghost' }, { label: 'Cancel order', cls: 'danger', run: async function (m) { var r = await PS.adminCancel(PS.me().id, id, ($('#acWhy', m.el) || {}).value); if (!r.ok) { failMsg(r); return; } Toast.show({ type: 'success', title: 'Order cancelled' }); } }] });
     },
     'a-resolve': function (el) { resolveModal(+el.dataset.id, el.dataset.v); },
     'a-block': function (el) { blockModal(el.dataset.id); },
     'blk-set': function (el) { ui.blk.kinds = el.dataset.v; var n = $('#blkWhy', ui.blkApi.el), keep = n ? n.value : ''; ui.blkApi.setBody(ui.blkBody()); var m = $('#blkWhy', ui.blkApi.el); if (m) m.value = keep; },
-    'a-unblock': async function (el) { var r = PS.unblock(PS.me().id, +el.dataset.id); if (!r.ok) return failMsg(r); Toast.show({ type: 'success', title: 'Unblocked', msg: 'They can log in again.' }); },
-    'a-unblock-u': function (el) { var b = PS.S.blocked.find(function (x) { return x.uid === el.dataset.id; }); if (!b) return; var r = PS.unblock(PS.me().id, b.id); if (!r.ok) return failMsg(r); Toast.show({ type: 'success', title: 'Unblocked' }); },
+    'a-unblock': async function (el) { var r = await PS.unblock(PS.me().id, +el.dataset.id); if (!r.ok) return failMsg(r); Toast.show({ type: 'success', title: 'Unblocked', msg: 'They can log in again.' }); },
+    'a-unblock-u': async function (el) { var b = PS.S.blocked.find(function (x) { return x.uid === el.dataset.id; }); if (!b) return; var r = await PS.unblock(PS.me().id, b.id); if (!r.ok) return failMsg(r); Toast.show({ type: 'success', title: 'Unblocked' }); },
     'a-resetpw': async function (el) {
       var u = PS.user(el.dataset.id), ok = await Modal.confirm({ title: 'Reset password for ' + u.name + '?', msg: 'A temporary password is created. Share it with them privately.', label: 'Reset password', icon: 'key' }); if (!ok) return;
       var r = await PS.resetPassword(PS.me().id, el.dataset.id); if (!r.ok) return failMsg(r);
@@ -872,12 +882,7 @@
     },
     'copy-audit': function () { try { navigator.clipboard.writeText(PS.exportAudit()).then(function () { Toast.show({ type: 'success', title: 'Audit log copied', msg: 'Paste it into a spreadsheet.' }); }, function () { Toast.show({ type: 'warn', title: 'Could not copy', msg: 'Your browser blocked clipboard access.' }); }); } catch (e) { Toast.show({ type: 'warn', title: 'Could not copy' }); } },
     'menu-add': function () { menuDraft.push({ id: null, name: '', price: 100, on: true }); render(false); var ins = $$('.menu-ed input[data-k="name"]'); if (ins.length) ins[ins.length - 1].focus(); },
-    'menu-save': function (el) { busy(el, true); var r = PS.saveMenu(PS.me().id, menuDraft); busy(el, false); if (!r.ok) return failMsg(r, 'Menu not saved'); menuDraft = null; Toast.show({ type: 'success', title: 'Menu saved', msg: 'New prices apply to new requests.' }); },
-    skip24: function () { var r = PS.skip24(PS.me().id); if (r.ok) Toast.show({ type: 'info', title: 'Clock moved forward 24 hours', msg: 'Old chats were deleted.' }); },
-    'reset-demo': async function () {
-      var ok = await Modal.confirm({ title: 'Reset all demo data?', msg: 'Everything goes back to the starting sample data, including accounts you created.', label: 'Reset everything', danger: true, icon: 'refresh' }); if (!ok) return;
-      await PS.resetDemo(); menuDraft = null; lastNotif = 0; shown = null; Drawer.close(true); route = 'a-dash'; render(true); Toast.show({ type: 'success', title: 'Demo data reset' });
-    }
+    'menu-save': async function (el) { busy(el, true); var r = await PS.saveMenu(PS.me().id, menuDraft); busy(el, false); if (!r.ok) return failMsg(r, 'Menu not saved'); menuDraft = null; Toast.show({ type: 'success', title: 'Menu saved', msg: 'New prices apply to new requests.' }); }
   };
   function reqRedraw() {
     if (!ui.reqApi || !ui.reqApi.el.parentNode) return;
@@ -941,7 +946,7 @@
       if (ok) doLogin(em, pw, {}, btn);
     }
     if (kind === 'su1') {
-      saveSu(); var su = ui.auth.su, bad = false, dom = PS.S.settings.domain;
+      saveSu(); var su = ui.auth.su, bad = false;
       var chk = function (id, msg, cond) { setErr(id, cond ? '' : msg); if (!cond) bad = true; };
       var nm = PS.checkName(su.name), em = PS.checkEmail(su.email, su.roll, su.name);
       chk('sName', nm, !nm);
@@ -955,18 +960,22 @@
       busy(btn, true); var r = await PS.signup(s2); busy(btn, false);
       if (!r.ok) { Result.show({ type: 'error', title: 'Could not create the account', msg: r.msg, btn: 'Go back' }).then(function () { ui.auth.step = 1; var p = $('#authPanel'); if (p) p.innerHTML = authPanel(); }); return; }
       ui.auth.su = { messType: 'paid', mess: '', pick: '', block: 'Mens F Block' };
+      if (r.verify) {
+        await Result.show({ type: 'success', title: 'Check your email', msg: 'We sent a verification link to ' + r.email + '. Open it, then come back and log in. It can take a minute. Check spam too.', btn: 'Go to login' });
+        ui.auth.tab = 'login'; ui.auth.step = 1; var pn = $('#authPanel'); if (pn) pn.innerHTML = authPanel(); return;
+      }
       await Result.show({ type: 'success', title: 'Welcome to PlateShare!', msg: s2.messType === 'paid' ? 'Your account is ready. Post your first spare plate from the Sell tab.' : 'Your account is ready. Find your first almost-half-price plate in Explore.', btn: 'Start exploring' });
       shown = null; route = 'explore'; try { location.hash = 'explore'; } catch (er) {} render(true);
     }
     if (kind === 'chat') {
       var inp = $('#chatIn'), text = inp.value.trim(); if (!text) return;
-      var rr = PS.chat(PS.me().id, +f.dataset.id, text);
+      var rr = await PS.chat(PS.me().id, +f.dataset.id, text);
       if (!rr.ok) { Toast.show({ type: 'error', title: rr.msg }); return; }
       ui.draft[+f.dataset.id] = ''; var fi = $('#chatIn'); if (fi) { fi.value = ''; fi.focus(); }
     }
     if (kind === 'profile') {
       var me = PS.me(), mv = val('pMess'); busy(btn, true);
-      var pr = PS.updateProfile(me.id, { name: val('pName'), block: val('pBlock'), messType: mv ? 'paid' : 'normal', mess: mv });
+      var pr = await PS.updateProfile(me.id, { name: val('pName'), block: val('pBlock'), messType: mv ? 'paid' : 'normal', mess: mv });
       busy(btn, false); if (!pr.ok) return failMsg(pr, 'Could not save');
       Toast.show({ type: 'success', title: 'Profile saved' });
     }
@@ -978,7 +987,7 @@
     }
     if (kind === 'settings') {
       busy(btn, true);
-      var sr = PS.updateSettings(PS.me().id, { maxOrig: val('stOrig'), minDisc: val('stDisc'), maxPlates: val('stMax'), retentionH: val('stRet'), strikeLimit: val('stStr') });
+      var sr = await PS.updateSettings(PS.me().id, { maxOrig: val('stOrig'), minDisc: val('stDisc'), maxPlates: val('stMax'), retentionH: val('stRet'), strikeLimit: val('stStr') });
       busy(btn, false); if (!sr.ok) return failMsg(sr, 'Settings not saved');
       Toast.show({ type: 'success', title: 'Rules saved', msg: 'They apply from the next order.' });
     }
@@ -992,6 +1001,15 @@
   (async function () {
     try { await PS.ready; } catch (e) { console.error(e); }
     PS.on(onData);
+    PS.onRecovery(function () {
+      Modal.open({ title: 'Choose a new password', icon: 'key', cls: 'sm', sub: 'Use 8+ characters with a letter and a number.',
+        body: '<label class="fld"><span class="fl">New password</span><span class="fw"><input id="rpNew" type="password" autocomplete="new-password" placeholder="New password"></span></label>',
+        actions: [{ label: 'Save password', run: async function (m) {
+          var r = await PS.setNewPassword(($('#rpNew', m.el) || {}).value); if (!r.ok) { failMsg(r, 'Password not changed'); return false; }
+          m.close(); try { history.replaceState(null, '', location.pathname); } catch (e) {}
+          Result.show({ type: 'success', title: 'Password updated', msg: 'Use the new password next time you log in.', btn: 'Done' }); return false;
+        } }] });
+    });
     setInterval(function () { PS.tick(); }, 20000);
     var me = PS.me(), h = (location.hash || '').replace('#', '');
     if (me) { route = (me.role === 'admin' ? ADM : STU).indexOf(h) > -1 ? h : (me.role === 'admin' ? 'a-dash' : 'explore'); var ns = PS.notifs(me.id); lastNotif = ns.length ? ns[0].id : 0; }
