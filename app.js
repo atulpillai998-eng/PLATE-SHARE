@@ -207,8 +207,8 @@
   }
   IC.star = '<path d="' + STAR + '"/>';
   function loginForm() {
-    return '<form data-f="login" novalidate><h2>Welcome back</h2><p class="sub">Log in with your college email.</p><div id="authErr" class="alert" role="alert" hidden></div>' +
-      fld({ id: 'lEmail', label: 'College email', type: 'email', icon: 'mail', ph: 'yourname2024@' + PS.domain, ac: 'username' }) +
+    return '<form data-f="login" novalidate><h2>Welcome back</h2><p class="sub">Log in with your email.</p><div id="authErr" class="alert" role="alert" hidden></div>' +
+      fld({ id: 'lEmail', label: 'Email', type: 'email', icon: 'mail', ph: 'you@gmail.com', ac: 'username' }) +
       fld({ id: 'lPass', label: 'Password', type: 'password', icon: 'lock', ph: 'Your password', ac: 'current-password', eye: true }) +
       '<div class="row-end"><button type="button" class="link" data-a="forgot">Forgot password?</button></div>' +
       '<button class="btn lg block" type="submit"><span class="lbl">Log in</span><span class="spin"></span></button></form>';
@@ -223,9 +223,10 @@
     var su = ui.auth.su, st = ui.auth.step;
     var steps = '<div class="wiz"><span class="' + (st >= 1 ? 'on' : '') + '"><i>1</i>Account</span><em class="' + (st >= 2 ? 'on' : '') + '"></em><span class="' + (st >= 2 ? 'on' : '') + '"><i>2</i>Hostel</span></div>';
     if (st === 1) {
-      return '<form data-f="su1" novalidate>' + steps + '<h2>Create your account</h2><p class="sub">Use your college email. It takes a minute.</p>' +
+      return '<form data-f="su1" novalidate>' + steps + '<h2>Create your account</h2><p class="sub">Use your own email and the hostel code. It takes a minute.</p>' +
         fld({ id: 'sName', label: 'Full name', icon: 'user', ph: 'Your full name', ac: 'name', val: su.name }) +
-        fld({ id: 'sEmail', label: 'VIT student email', type: 'email', icon: 'mail', ph: 'yourname2024@' + PS.domain, ac: 'email', val: su.email, hint: 'Your name, then your joining year, at @' + PS.domain }) +
+        fld({ id: 'sEmail', label: 'Your email', type: 'email', icon: 'mail', ph: 'you@gmail.com', ac: 'email', val: su.email, hint: 'Any email you can open. We send one confirmation link there.' }) +
+        fld({ id: 'sCode', label: 'Hostel code', icon: 'key', ph: 'Code from your hostel group', ac: 'off', val: su.code, hint: 'Only hostel students get this code.' }) +
         fld({ id: 'sPass', label: 'Password', type: 'password', icon: 'lock', ph: 'At least 8 characters', ac: 'new-password', eye: true, val: su.password }) +
         '<div class="meter" id="meter"><i></i><i></i><i></i><i></i></div>' +
         '<button class="btn lg block" type="submit"><span class="lbl">Continue</span><span class="spin"></span></button></form>';
@@ -799,7 +800,7 @@
     'pw-eye': function (el) { var i = el.parentNode.querySelector('input'), show = i.type === 'password'; i.type = show ? 'text' : 'password'; el.innerHTML = ic(show ? 'eyeoff' : 'eye'); },
     forgot: function () {
       Modal.open({ title: 'Forgot your password?', icon: 'key', cls: 'sm', sub: 'Enter your college email. We will email you a link to choose a new password.',
-        body: '<label class="fld"><span class="fl">College email</span><span class="fw"><input id="fgEmail" type="email" autocomplete="username" placeholder="yourname2024@' + PS.domain + '"></span></label>',
+        body: '<label class="fld"><span class="fl">Your email</span><span class="fw"><input id="fgEmail" type="email" autocomplete="username" placeholder="you@gmail.com"></span></label>',
         actions: [{ label: 'Cancel', cls: 'ghost' }, { label: 'Send reset link', run: async function (m) {
           var r = await PS.forgot(($('#fgEmail', m.el) || {}).value); if (!r.ok) { failMsg(r, 'Could not send'); return false; }
           m.close(); Result.show({ type: 'success', title: 'Check your email', msg: 'If that email has an account, a reset link is on its way. It can take a minute. Check spam too.', btn: 'Done' }); return false;
@@ -895,7 +896,7 @@
   }
   function saveSu() {
     var su = ui.auth.su, g = function (id) { var e = document.getElementById(id); return e ? e.value : undefined; };
-    ['sName:name', 'sEmail:email', 'sPass:password', 'sBlock:block', 'sMess:pick'].forEach(function (p) { var kv = p.split(':'), v = g(kv[0]); if (v !== undefined) su[kv[1]] = v; });
+    ['sName:name', 'sCode:code', 'sEmail:email', 'sPass:password', 'sBlock:block', 'sMess:pick'].forEach(function (p) { var kv = p.split(':'), v = g(kv[0]); if (v !== undefined) su[kv[1]] = v; });
     su.messType = su.pick === 'others' ? 'normal' : 'paid'; su.mess = su.pick && su.pick !== 'others' ? su.pick : '';
   }
 
@@ -951,6 +952,7 @@
       var nm = PS.checkName(su.name), em = PS.checkEmail(su.email, su.roll, su.name);
       chk('sName', nm, !nm);
       chk('sEmail', em, !em);
+      chk('sCode', 'Enter the hostel code.', (su.code || '').trim().length >= 3);
       chk('sPass', 'Use 8+ characters with a letter and a number.', (su.password || '').length >= 8 && /[a-z]/i.test(su.password) && /\d/.test(su.password));
       if (!bad) { ui.auth.step = 2; $('#authPanel').innerHTML = authPanel(); }
     }

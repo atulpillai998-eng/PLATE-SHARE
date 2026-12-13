@@ -55,14 +55,9 @@
   };
   var checkEmail = function (raw, roll, name) {
     var e = String(raw || '').trim().toLowerCase();
-    if (e.slice(-(DOMAIN.length + 1)) !== '@' + DOMAIN) return 'Use your VIT student email ending in @' + DOMAIN + '.';
-    var m = /^([a-z]+(?:\.[a-z]+)*)(20\d\d)$/.exec(e.slice(0, e.length - DOMAIN.length - 1));
-    if (!m) return 'Your email should look like firstname.lastname2024@' + DOMAIN + ' (name, then joining year).';
-    if (badWord(m[1].replace(/\./g, ' '))) return 'Incorrect name in the email address.';
-    var rr = String(roll || '').trim().toUpperCase();
-    if (/^\d{2}[A-Z]{3}\d{4}$/.test(rr) && m[2] !== '20' + rr.slice(0, 2)) return 'The year in your email (' + m[2] + ') does not match your registration number (' + rr.slice(0, 2) + '...).';
-    var first = String(name || '').trim().toLowerCase().split(/[ .'-]+/)[0];
-    if (first && m[1].replace(/\./g, '').indexOf(first.replace(/[^a-z]/g, '')) !== 0) return 'The name in your email does not match the name you entered.';
+    // Any normal email address works (Gmail, Outlook, ...). The confirmation mail goes to that inbox.
+    if (!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/.test(e) || e.length > 120) return 'Enter a valid email address.';
+    if (badWord(e.split('@')[0].replace(/[^a-z]/g, ' '))) return 'Incorrect name in the email address.';
     return '';
   };
   var checkFood = function (raw) {

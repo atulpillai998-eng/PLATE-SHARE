@@ -28,8 +28,7 @@
   // and refuses every other non-VIT address, so no admin email needs to appear in this public file.
   function clientEmailCheck(raw, roll, name) {
     var e = String(raw || '').trim().toLowerCase();
-    if (e.slice(-(E.DOMAIN.length + 1)) === '@' + E.DOMAIN) return E.checkEmail(raw, roll, name);
-    return /^[^@\s]+@[^@\s]+\.[a-z]{2,}$/.test(e) ? '' : 'Enter a valid email address.';
+    return E.checkEmail(raw, roll, name);
   }
   var S = null, subs = [], off = 0, chan = null, recoveryCb = null, statusInfo = { on: false, msg: '' };
   var emit = function (src) { subs.slice().forEach(function (f) { try { f(src); } catch (e) { console.error(e); } }); };
@@ -144,12 +143,12 @@
       var paid = f.messType === 'paid';
       if (paid && E.MESSLIST.map(function (m) { return m.n; }).indexOf(f.mess) < 0) return { ok: false, msg: 'Pick your paid mess.' };
       if (!sb) return { ok: false, msg: 'The site could not load. Refresh the page.' };
-      var r = await sb.auth.signUp({ email: email, password: f.password, options: { emailRedirectTo: location.origin + location.pathname, data: { name: name, messType: paid ? 'paid' : 'normal', mess: paid ? f.mess : '', block: f.block || '' } } });
+      var r = await sb.auth.signUp({ email: email, password: f.password, options: { emailRedirectTo: location.origin + location.pathname, data: { code: String(f.code || '').trim(), name: name, messType: paid ? 'paid' : 'normal', mess: paid ? f.mess : '', block: f.block || '' } } });
       if (r.error) {
         var m = String(r.error.message || '');
         if (/already registered/i.test(m)) return { ok: false, msg: 'An account with this email already exists. Try logging in.' };
         if (/rate limit|too many/i.test(m)) return { ok: false, msg: 'Too many sign-up emails were sent just now. Please try again in a little while.' };
-        if (/database error|only vit/i.test(m)) return { ok: false, msg: 'Use your VIT student email like name2024@' + E.DOMAIN + '.' };
+        if (/database error|hostel code/i.test(m)) return { ok: false, msg: 'That hostel code is not correct. Ask in your hostel group for the current code.' };
         return { ok: false, msg: m || 'Could not create the account.' };
       }
       if (r.data && r.data.user && r.data.user.identities && r.data.user.identities.length === 0) return { ok: false, msg: 'An account with this email already exists. Try logging in.' };
